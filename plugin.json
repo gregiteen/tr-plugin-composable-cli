@@ -1,0 +1,40 @@
+{
+  "$schema": "https://github.com/gregiteen/total-recall/blob/main/metadata.plugin.schema.json",
+  "id": "composable-cli",
+  "name": "Composable CLI",
+  "version": "0.1.0",
+  "description": "Total Recall composable CLI plugin: create, compose, register, test and safely run custom verbs; every command listed in the instruction surfaces.",
+  "author": "Total Recall contributors",
+  "license": "MIT",
+  "cli": {
+    "command": "composable-cli",
+    "handler": "./cli.mjs",
+    "subcommands": [
+      {
+        "name": "status",
+        "description": "Show which Composable CLI subcommands are implemented"
+      }
+    ]
+  },
+  "deploy": {
+    "targets": [
+      "ssss-app",
+      "nextjs",
+      "react",
+      "flask"
+    ],
+    "required_ssss_version": ">=0.9.3",
+    "access_grants": [
+      "ssss:vault:read",
+      "ssss:vault:write",
+      "ssss:events:append"
+    ]
+  },
+  "skills": [
+    {
+      "id": "composable-cli",
+      "path": "./skills/composable-cli/SKILL.md",
+      "description": "Total Recall composable CLI plugin: create, compose, register, test and safely run custom verbs; every command listed in the instruction surfaces."
+    }
+  ]
+}
