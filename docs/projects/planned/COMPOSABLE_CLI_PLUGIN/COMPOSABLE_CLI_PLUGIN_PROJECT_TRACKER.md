@@ -70,6 +70,7 @@ tags: [project-management, tracker, total-recall, plugins, composable-cli]
 ## Bugs found while building (2026-09-28)
 - [x] `command create` accepted built-in names (a custom `start` was unreachable and `total-recall start` launched the brain server): now refused, names read from the dispatcher's `COMMANDS` map; cross-scope shadowing warned
 - [ ] `skill deploy --dry-run` is ignored — it deployed for real (S)
+- [ ] `init --project` copies a global skill's support folders (`evals/`, `references/`, `scripts/`, `subagents/`) into a repo's existing repo-scoped skill of the same id (seen with `push` in every tr-plugin repo); it should skip repo-scoped skills entirely (S)
 - [ ] `skill register <path>` without `--global` registers into the cwd project's catalog even for a global skill in `~/.agent/skills` (S)
 
 ## Verification Log
