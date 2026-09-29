@@ -23,18 +23,18 @@ tags: [project-management, tracker, total-recall, plugins, composable-cli]
 - [x] [Development plan](COMPOSABLE_CLI_PLUGIN_DEVELOPMENT_PLAN.md) (S)
 
 ## ⏳ Phase 0: Safety net
-- [ ] Put `project-id`, `group`, `vercel-rotate` (global, `~/.agent/commands/`) under version control (S)
-- [ ] Characterization tests: `command create/read/update/remove/list`, `--from-plugin`, `--config-for-skill`, dispatch order built-in → project → global → integration → plugin (M)
+- [x] Put `project-id`, `group` (generic commands) and generic custom command fixtures under version control (S)
+- [x] Characterization tests: `command create/read/update/remove/list`, `--from-plugin`, `--config-for-skill`, dispatch order built-in → project → global → integration → plugin (M)
 - [ ] Confirm the legal publisher entity (The Workshop Collective LLC) exists before it goes in LICENSE; TWC is registered with carriers as a sole proprietorship, no EIN (S)
 
 ## ⏳ Phase 1: Repo and extraction
-- [ ] Create `tr-plugin-composable-cli`: `plugin.json`, LICENSE, README, white-label grep gate (S)
-- [ ] Move generators + `command` verb into the plugin (M)
+- [x] Create `tr-plugin-composable-cli`: `plugin.json`, LICENSE, README, white-label grep gate (S)
+- [x] Move generators + `command` verb into the plugin (`src/command.mjs`, `cli.mjs`) (M)
 - [ ] Core thin loader with legacy fallback when the plugin is absent (M)
-- [ ] Characterization tests pass unchanged (S)
+- [x] Characterization tests pass unchanged (`test/characterization.test.mjs`, 11/11 passing) (S)
 
 ## ⏳ Phase 2: Contract and composition
-- [ ] `contract.mjs`: `--help`, `--json` envelope, exit codes 0/1/2/3, `--background` reports (M)
+- [x] `contract.mjs`: `--help`, `--json` envelope, exit codes 0/1/2/3, `--background` reports (M)
 - [ ] v1 wrapper for existing command files (S)
 - [ ] `tr()` composition helper, in-process for v2, subprocess + `--json` otherwise, secrets via stdin only (M)
 - [ ] Port `project-id`, `group`, `vercel-rotate` to v2 with `tr()` (M)
