@@ -2,6 +2,9 @@
 /**
  * Composable CLI CLI Handler
  * Executed via: npx total-recall composable-cli <subcommand>
+ *
+ * Also serves as the `command` subcommand entry point:
+ * total-recall command <create|read|update|remove|list|show|history|rollback|upgrade|test|promote>
  */
 import path from 'node:path';
 import {
@@ -12,9 +15,36 @@ import {
   commandList,
   safeCommandName,
 } from './src/command.mjs';
+import { wrapV1Command, upgradeCommand, isV1Command, v1Risk, v1Description } from './src/v1-wrapper.mjs';
+import { writeRegistry, readRegistry, listHistory, rollback, snapshotForHistory } from './src/registry.mjs';
+import { detectShadow, getCommandTargets, resolveCommand, shadowWarning } from './src/resolve.mjs';
+import { validateRisk, hasRiskGate } from './src/risk.mjs';
+import { EXIT_CODES } from './src/contract.mjs';
+import fs from 'node:fs';
 
 function resolveCommandsDir() {
   return path.join(process.cwd(), '.agent', 'commands');
+}
+
+/**
+ * Determine the scope for a new command.
+ * Checks project, then global based on --global flag.
+ */
+function detectScope(args, commandsDir) {
+  if (args.includes('--global')) {
+    const homeDir = process.env.HOME || process.env.USERPROFILE;
+    const globalDir = path.join(homeDir, '.agent', 'commands');
+    return { scope: 'global', dir: globalDir };
+  }
+  // Check for --group <id>
+  const gi = args.indexOf('--group');
+  if (gi >= 0 && args[gi + 1]) {
+    const groupId = args[gi + 1];
+    const homeDir = process.env.HOME || process.env.USERPROFILE;
+    const groupDir = path.join(homeDir, '.agent', 'commands', 'groups', groupId);
+    return { scope: 'group', dir: groupDir };
+  }
+  return { scope: 'project', dir: commandsDir };
 }
 
 const IMPLEMENTED = {
@@ -22,43 +52,252 @@ const IMPLEMENTED = {
     const name = args[0];
     const code = args[1];
     const commandsDir = resolveCommandsDir();
-    const commandPath = commandCreate({ name, code, commandsDir });
-    console.log(`✔ Created command: ${name} -> ${commandPath}`);
+
+    // Parse description, risk from args
+    const di = args.indexOf('--description');
+    const description = di >= 0 ? args[di + 1] : undefined;
+    const ri = args.indexOf('--risk');
+    const risk = ri >= 0 ? args[ri + 1] : 'write';
+    const fromPlugin = args.findIndex((a) => a === '--from-plugin');
+    const pluginDir = fromPlugin >= 0 ? args[fromPlugin + 1] : undefined;
+    const configForSkill = args.findIndex((a) => a === '--config-for-skill');
+    const skillId = configForSkill >= 0 ? args[configForSkill + 1] : undefined;
+
+    // Detect scope
+    const { scope, dir } = detectScope(args, commandsDir);
+
+    // Shadow detection: refuse built-in names, warn on scope shadowing
+    const warning = shadowWarning(name);
+    if (warning && warning.startsWith("'")) {
+      // Built-in — refuse
+      const err = new Error(warning);
+      err.exitCode = EXIT_CODES.USAGE;
+      throw err;
+    }
+    if (warning) {
+      console.error(warning);
+    }
+
+    const commandPath = commandCreate({
+      name,
+      code,
+      description,
+      risk,
+      commandsDir: dir,
+      fromPlugin: pluginDir,
+      configForSkill: skillId,
+      repoRoot: process.cwd(),
+    });
+
+    // Write registry document
+    const author = process.env.AGENT_ID || 'user';
+    writeRegistry({
+      name,
+      commandsDir: dir,
+      scope,
+      risk: risk || 'write',
+      version: 1,
+      author,
+      description: description || '',
+      source: fromPlugin ? 'from-plugin' : configForSkill ? 'config-for-skill' : 'inline',
+    });
+
+    console.log(`✔ Created command: ${name} -> ${commandPath} (${scope})`);
   },
+
   read: async (args) => {
     const name = args[0];
     const commandsDir = resolveCommandsDir();
-    console.log(commandRead(name, commandsDir));
+    const { scope, dir } = detectScope(args, commandsDir);
+    console.log(commandRead(name, dir));
   },
+
   update: async (args) => {
     const name = args[0];
     const code = args[1];
     const commandsDir = resolveCommandsDir();
-    commandUpdate({ name, code, commandsDir });
+
+    // Parse optional metadata tags
+    const di = args.indexOf('--description');
+    const description = di >= 0 ? args[di + 1] : undefined;
+    const ri = args.indexOf('--risk');
+    const risk = ri >= 0 ? args[ri + 1] : undefined;
+
+    const { dir } = detectScope(args, commandsDir);
+
+    // Snapshot current version before updating
+    snapshotForHistory(name, dir);
+
+    commandUpdate({
+      name,
+      code,
+      description,
+      risk,
+      commandsDir: dir,
+    });
+
+    // Bump registry version
+    const doc = readRegistry(name, dir);
+    if (doc) {
+      writeRegistry({
+        name,
+        commandsDir: dir,
+        scope: doc.scope || 'project',
+        risk: risk || doc.risk || 'write',
+        version: (doc.version || 0) + 1,
+        author: doc.author || 'user',
+        description: description || doc.description || '',
+        source: doc.source || 'inline',
+        background: doc.background_allowed || false,
+      });
+    }
+
     console.log(`✔ Updated command: ${name}`);
   },
+
   remove: async (args) => {
     const name = args[0];
     const commandsDir = resolveCommandsDir();
-    commandRemove(name, commandsDir);
+    const { dir } = detectScope(args, commandsDir);
+    commandRemove(name, dir);
+    // Remove registry document
+    const docPath = path.join(dir, `${name}.md`);
+    try { fs.unlinkSync(docPath); } catch { /* already gone */ }
     console.log(`✔ Removed command: ${name}`);
   },
+
   list: async (args) => {
     const json = args.includes('--json');
     const commandsDir = resolveCommandsDir();
-    const items = commandList([{ scope: 'project', dir: commandsDir }]);
+    const targets = getCommandTargets({ cwd: process.cwd() });
+    const items = commandList(targets);
     if (json) {
       console.log(JSON.stringify(items));
     } else {
       if (!items.length) {
         console.log('No custom commands found.');
       } else {
-        console.log(`Project CLI commands (${commandsDir}):`);
         for (const item of items) {
-          console.log(`  - ${item.name} (${item.path})`);
+          console.log(`  - ${item.name} (${item.scope}, ${item.path})${item.description ? ' — ' + item.description : ''}${item.risk ? ' [' + item.risk + ']' : ''}`);
         }
       }
     }
+  },
+
+  show: async (args) => {
+    const name = args[0];
+    const json = args.includes('--json');
+    const commandsDir = resolveCommandsDir();
+    const { dir } = detectScope(args, commandsDir);
+
+    const code = commandRead(name, dir);
+    const doc = readRegistry(name, dir);
+
+    if (json) {
+      console.log(JSON.stringify({ registry: doc || null, code }));
+    } else {
+      if (doc) {
+        console.log(`Command: ${doc.name}`);
+        console.log(`Scope: ${doc.scope}`);
+        console.log(`Risk: ${doc.risk}`);
+        console.log(`Version: ${doc.version}`);
+        console.log(`Author: ${doc.author}`);
+        console.log(`Created: ${doc.created}`);
+        console.log(`Updated: ${doc.updated}`);
+        if (doc.description) console.log(`Description: ${doc.description}`);
+        console.log('');
+      }
+      console.log(code);
+    }
+  },
+
+  history: async (args) => {
+    const name = args[0];
+    const json = args.includes('--json');
+    const commandsDir = resolveCommandsDir();
+    const { dir } = detectScope(args, commandsDir);
+    const versions = listHistory(name, dir);
+    if (json) {
+      console.log(JSON.stringify({ name, versions }));
+    } else {
+      if (!versions.length) {
+        console.log(`No history for '${name}'.`);
+      } else {
+        console.log(`History for '${name}':`);
+        for (const v of versions) {
+          console.log(`  v${v}`);
+        }
+      }
+    }
+  },
+
+  rollback: async (args) => {
+    const name = args[0];
+    const version = parseInt(args[1], 10);
+    const commandsDir = resolveCommandsDir();
+    const { dir } = detectScope(args, commandsDir);
+    if (isNaN(version)) {
+      const err = new Error('Usage: command rollback <name> <version>');
+      err.exitCode = EXIT_CODES.USAGE;
+      throw err;
+    }
+    rollback(name, version, dir);
+    console.log(`✔ Rolled back '${name}' to v${version}`);
+  },
+
+  upgrade: async (args) => {
+    const name = args[0];
+    const commandsDir = resolveCommandsDir();
+    const { dir } = detectScope(args, commandsDir);
+    upgradeCommand({ name, commandsDir: dir });
+    console.log(`✔ Upgraded '${name}' to v2 format`);
+  },
+
+  test: async (args) => {
+    const name = args[0];
+    const json = args.includes('--json');
+    const commandsDir = resolveCommandsDir();
+    const { dir } = detectScope(args, commandsDir);
+    const testFile = path.join(dir, `${name}.test.mjs`);
+    if (!fs.existsSync(testFile)) {
+      const err = new Error(`No test file found for '${name}' at ${testFile}`);
+      err.exitCode = EXIT_CODES.ERROR;
+      throw err;
+    }
+    console.log(`Test file for '${name}' found at ${testFile}. Run with: node --test ${testFile}`);
+    if (json) console.log(JSON.stringify({ name, testFile }));
+  },
+
+  promote: async (args) => {
+    const name = args[0];
+    const pi = args.indexOf('--to-plugin');
+    const pluginDir = pi >= 0 ? args[pi + 1] : undefined;
+    const commandsDir = resolveCommandsDir();
+    const { dir } = detectScope(args, commandsDir);
+
+    if (!pluginDir) {
+      const err = new Error('Usage: command promote <name> --to-plugin <dir>');
+      err.exitCode = EXIT_CODES.USAGE;
+      throw err;
+    }
+
+    const cmdPath = path.join(dir, `${name}.mjs`);
+    if (!fs.existsSync(cmdPath)) {
+      const err = new Error(`Command '${name}' does not exist in ${dir}.`);
+      err.exitCode = EXIT_CODES.ERROR;
+      throw err;
+    }
+
+    // Copy command file and test into the plugin directory
+    fs.mkdirSync(path.join(pluginDir, 'commands'), { recursive: true });
+    fs.copyFileSync(cmdPath, path.join(pluginDir, 'commands', `${name}.mjs`));
+
+    const testPath = path.join(dir, `${name}.test.mjs`);
+    if (fs.existsSync(testPath)) {
+      fs.copyFileSync(testPath, path.join(pluginDir, 'commands', `${name}.test.mjs`));
+    }
+
+    console.log(`✔ Promoted '${name}' to plugin at ${pluginDir}/commands/`);
   },
 };
 
@@ -71,10 +310,16 @@ export async function run(argv = []) {
     const status = {
       plugin: 'composable-cli',
       implemented: ['status', ...Object.keys(IMPLEMENTED)],
+      scope: {
+        project: resolveCommandsDir(),
+        global: process.env.HOME ? path.join(process.env.HOME, '.agent', 'commands') : undefined,
+      },
     };
     if (json) console.log(JSON.stringify(status));
     else {
-      console.log(`Composable CLI: implemented subcommands: ${status.implemented.join(', ')}`);
+      console.log(`Composable CLI v0.2.0 — implemented subcommands: ${status.implemented.join(', ')}`);
+      console.log(`Project commands: ${status.scope.project}`);
+      if (status.scope.global) console.log(`Global commands: ${status.scope.global}`);
     }
     return;
   }

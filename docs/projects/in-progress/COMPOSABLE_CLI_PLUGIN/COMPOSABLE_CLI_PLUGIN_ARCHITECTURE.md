@@ -2,14 +2,14 @@
 type: project_document
 title: COMPOSABLE_CLI_PLUGIN — Architecture
 description: Structure of the composable-CLI plugin — loader boundary, command contract, composition helper, registry, scopes and risk gates.
-timestamp: 2026-09-28T00:00:00Z
+timestamp: 2026-09-30T00:00:00Z
 tags: [project-management, architecture, total-recall, plugins, composable-cli]
 ---
 
 # COMPOSABLE_CLI_PLUGIN — Architecture
 
 > **Project Prefix**: `COMPOSABLE_CLI_PLUGIN`
-> **Kanban State**: 📋 Planned — **PRIORITY 1**
+> **Kanban State**: 🚧 In progress — corrections and acceptance pending
 > **Author**: Claude (Opus 5.5) with Greg Iteen
 > **Date**: 2026-09-28
 
@@ -109,3 +109,20 @@ The plan is whatever the command returns with `dryRun: true`; commands of these 
 ## 7. Mesh and tests
 
 `command test <name>` ships the command, its test and its dependencies to the Mac mini (`mesh exec macmini`) and runs `node --test`; results are recorded on the registry document (`last_test`, `last_test_ok`).
+
+## 2026-09-30 evidence and correction scope
+
+This reconciliation supersedes earlier readiness claims wherever they conflict. The five canonical documents remain tracked in this repository. Source inspection covered the manifest, CLI, relevant modules and tests at HEAD `d8e67d5` plus the current worktree; pre-existing concurrent implementation edits were preserved. No implementation changed and no external-repository tests ran during this documentation review. An implementation checkbox means code exists, not that live behavior has been certified.
+
+The Total Recall host owns discovery, installation and dispatch; this repository owns the capability implementation, extension declarations and functional UI. Central static previews are currently unwired; their fabricated displays must not be attributed to a working plugin runtime. No product mock, stub, placeholder, fixed success or simulated metric is an acceptable delivered capability. Synthetic fixtures remain appropriate inside tests. Missing configuration and unavailable services must report non-success explicitly.
+
+Coordination: [Total Recall correction tracker](/Users/greg/Github/total-recall/docs/projects/in-progress/PLUGIN_IMPLEMENTATION_CORRECTIONS/PLUGIN_IMPLEMENTATION_CORRECTIONS_PROJECT_TRACKER.md). Host showcase UI ownership is coordinated through the [showcase tracker](/Users/greg/Github/total-recall/docs/projects/in-progress/PLUGIN_SHOWCASE_UI/PLUGIN_SHOWCASE_UI_PROJECT_TRACKER.md); the correction tracker above is the canonical cross-repository handoff.
+
+### Actual versus required topology
+
+- **Current PIC-042:** src/registry.mjs rollback restores a code snapshot but its fm rewrite preserves the old code_sha256 (line 230); writes bypass the host SSSS operation path.
+- **Required PIC-042:** Recompute hash from restored bytes; retain stable identity/history metadata; route canonical registry mutations through declared SSSS operations, leaving command files as validated projections.
+- **Current PIC-043:** cli.mjs:256 test only prints a filename; promote at line 271 copies files without registering a plugin manifest command. Central ComposableCLIPreview.tsx:122 is a read-only terminal.
+- **Required PIC-043:** Implement real Mac mini test execution and full manifest-aware promotion; create plugin-owned command catalog/editor/run/history UI using actual registry and risk controls.
+
+Required UI data flow: host plugin registry → plugin-owned authenticated UI → capability handler → validated SSSS operation or actual runtime/provider → result with provenance → UI. Secrets resolve server-side; the browser receives no credential values. Generic host adapters render declared UI rather than hardcoded capability-specific React demonstrations. Test fixtures must never be imported by shipped runtime modules.

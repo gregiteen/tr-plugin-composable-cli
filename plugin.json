@@ -1,16 +1,18 @@
 {
   "$schema": "https://github.com/gregiteen/total-recall/blob/main/metadata.plugin.schema.json",
   "id": "composable-cli",
-  "name": "Composable CLI",
+  "name": "Pipe Dream",
   "version": "0.2.0",
   "description": "Total Recall composable CLI plugin: create, compose, register, test and safely run custom verbs; every command listed in the instruction surfaces.",
   "author": "Total Recall contributors",
   "license": "MIT",
   "branding": {
-    "icon": "💻",
-    "image": "/brand/plugins/composable-cli.svg",
-    "color": "#14b8a6",
-    "badge": "CLI Engine"
+    "name": "Pipe Dream",
+    "wordmark": "[PIPE//DREAM]",
+    "color": "#a855f7",
+    "background": "#09090b",
+    "accent": "#22c55e",
+    "badge": "CLI Pipelines"
   },
   "secrets": [
     {
@@ -82,6 +84,7 @@
     ],
     "required_ssss_version": ">=0.9.3",
     "access_grants": [
+      "auth:session:verify",
       "ssss:vault:read",
       "ssss:vault:write",
       "ssss:events:append"
@@ -168,5 +171,13 @@
         "node_type": "memory"
       }
     ]
+  },
+  "auth": {
+    "plugin": "auth",
+    "methods": [
+      "passkey",
+      "google-oauth2"
+    ],
+    "session_verification": true
   }
 }

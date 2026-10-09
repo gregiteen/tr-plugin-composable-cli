@@ -1,35 +1,119 @@
 /**
- * total-recall group
- * Manage groups of projects and groups of groups (create, add, remove, list, show, tree, members --recursive, delete).
- * Built-in (ships with the package); was a machine-local composable command.
+ * total-recall group <create|add|remove|list|tree|members|delete|show> …
+ *
+ * Manage groups of projects and groups of groups.
+ * Groups are SSSS project_group documents in the global brain.
+ *
+ * v2 example demonstrating the composable CLI contract with meta export
+ * and process.exitCode usage instead of process.exit().
+ *
+ * Run: total-recall group [--json] <subcommand> ...
  */
-export default async function (args = []) {
-  // total-recall group <create|add|remove|list|tree|members|delete|show> …
-// Groups of projects and groups of groups. Each group is an SSSS document
-// (type: project_group) in the global brain: ~/.agent/skills/total-recall/groups/<uuid>.md
-// Members are projects (random-UUID project ids) or other groups. Nesting is
-// cycle-checked; a project or group may belong to several groups.
-const fs = await import('node:fs');
-const path = await import('node:path');
-const os = await import('node:os');
-const { randomUUID } = await import('node:crypto');
-const { spawnSync } = await import('node:child_process');
-const { createRequire } = await import('node:module');
-const YAML = (await import('yaml')).default;
+import fs from 'node:fs';
+import path from 'node:path';
+import os from 'node:os';
+import { randomUUID } from 'node:crypto';
 
-const argl = Array.isArray(args) ? args : [];
-const asJson = argl.includes('--json');
-const recursive = argl.includes('--recursive') || argl.includes('-r');
-const pos = argl.filter((a) => !a.startsWith('-'));
-const [sub, ...rest] = pos;
+export const meta = {
+  name: 'group',
+  description: 'Manage groups of projects and groups of groups (create, add, remove, list, show, tree, members, delete)',
+  risk: 'write',
+  version: 2,
+  background: false,
+};
+
 const DIR = path.join(os.homedir(), '.agent', 'skills', 'total-recall', 'groups');
-fs.mkdirSync(DIR, { recursive: true });
-const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-const die = (m) => { process.exitCode = 1; if (asJson) console.log(JSON.stringify({ ok: false, error: m })); else console.error('✖ ' + m); };
-const help = () => console.log(`Usage: total-recall group <command> [--json]
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+function die(m, exitCode = 1) {
+  process.exitCode = exitCode;
+  return { ok: false, error: m, exitCode };
+}
+
+const load = () => {
+  if (!fs.existsSync(DIR)) return [];
+  return fs.readdirSync(DIR).filter((f) => f.endsWith('.md')).map((f) => {
+    const raw = fs.readFileSync(path.join(DIR, f), 'utf8');
+    const m = raw.match(/^---\n([\s\S]*?)\n---/);
+    if (!m) return null;
+    const doc = {};
+    for (const line of m[1].split('\n')) {
+      const ci = line.indexOf(':');
+      if (ci < 0) continue;
+      const key = line.slice(0, ci).trim();
+      let val = line.slice(ci + 1).trim();
+      if (val.startsWith('"') && val.endsWith('"')) val = val.slice(1, -1);
+      if (val === 'true') val = true;
+      else if (val === 'false') val = false;
+      else if (/^\d+$/.test(val)) val = parseInt(val, 10);
+      doc[key] = val;
+    }
+    if (doc.type !== 'project_group') return null;
+    // Restore members array from YAML-like list
+    const membersMatch = m[1].match(/members:\s*(\[[\s\S]*?\])\s*\n/);
+    if (membersMatch) {
+      try {
+        doc.members = JSON.parse(membersMatch[1].replace(/'/g, '"'));
+      } catch {
+        doc.members = [];
+      }
+    } else {
+      doc.members = [];
+    }
+    return doc;
+  }).filter(Boolean);
+};
+
+function save(g, groups) {
+  g.timestamp = new Date().toISOString();
+  const body = `---\ntype: project_group\nid: ${g.id}\ntitle: ${g.title}\ndescription: "${(g.description || '').replace(/"/g, '\\"')}"\nmembers: ${JSON.stringify(g.members || [])}\ntimestamp: ${g.timestamp}\n---\n\n# ${g.title}\n\n${g.description || 'Project group.'}\n`;
+  fs.mkdirSync(DIR, { recursive: true });
+  const file = path.join(DIR, `${g.id}.md`);
+  const tmp = `${file}.tmp-${process.pid}`;
+  fs.writeFileSync(tmp, body, { mode: 0o644 });
+  fs.renameSync(tmp, file);
+}
+
+function flattenMembers(g, byId, seen = new Set()) {
+  const out = new Map();
+  if (seen.has(g.id)) return out;
+  seen.add(g.id);
+  for (const m of g.members || []) {
+    if (m.type === 'project') out.set(m.id, m);
+    else if (byId.has(m.id)) {
+      for (const [k, v] of flattenMembers(byId.get(m.id), byId, seen)) out.set(k, v);
+    }
+  }
+  return out;
+}
+
+function reaches(from, target, byId, seen = new Set()) {
+  if (from === target) return true;
+  if (seen.has(from)) return false;
+  seen.add(from);
+  return (byId.get(from)?.members || []).some((m) => m.type === 'group' && reaches(m.id, target, byId, seen));
+}
+
+function findGroup(ref, groups) {
+  return groups.find((g) => g.id === ref) || groups.filter((g) => g.title === ref).at(0) || null;
+}
+
+function findAll(ref, groups) {
+  return groups.filter((g) => g.id === ref || g.title === ref);
+}
+
+function one(ref, groups) {
+  const hits = findAll(ref, groups);
+  if (hits.length > 1) return { error: `"${ref}" matches ${hits.length} groups — use the id`, group: null };
+  if (!hits.length) return { error: `no group "${ref}"`, group: null };
+  return { error: null, group: hits[0] };
+}
+
+async function printHelp(name) {
+  console.log(`Usage: total-recall group <command> [--json]
 
   create <name> [--description "<text>"]   New group (random UUID id)
-  add <group> <member…>                    Member = repo path (→ its project id), project UUID, or group name/UUID
+  add <group> <member…>                    Member = project UUID, or group name/UUID
   remove <group> <member…>                 Remove members
   list                                     All groups
   show <group>                             One group with direct members
@@ -38,114 +122,141 @@ const help = () => console.log(`Usage: total-recall group <command> [--json]
   delete <group>                           Delete a group (refused while other groups contain it)
 
 Groups are SSSS project_group documents in ${DIR}. Nesting is cycle-checked.`);
-
-const load = () => fs.readdirSync(DIR).filter((f) => f.endsWith('.md')).map((f) => {
-  const raw = fs.readFileSync(path.join(DIR, f), 'utf8');
-  const m = raw.match(/^---\n([\s\S]*?)\n---/);
-  return m ? YAML.parse(m[1]) : null;
-}).filter(Boolean);
-const save = (g) => {
-  g.timestamp = new Date().toISOString();
-  const body = `---\n${YAML.stringify(g).trim()}\n---\n\n# ${g.title}\n\n${g.description || 'Project group.'}\n`;
-  const file = path.join(DIR, `${g.id}.md`); const tmp = `${file}.tmp-${process.pid}`;
-  fs.writeFileSync(tmp, body, { mode: 0o644 }); fs.renameSync(tmp, file);
-};
-const groups = load();
-const byId = new Map(groups.map((g) => [g.id, g]));
-const find = (ref) => groups.find((g) => g.id === ref) || groups.filter((g) => g.title === ref).at(0) || null;
-const findAll = (ref) => groups.filter((g) => g.id === ref || g.title === ref);
-const one = (ref) => { const hits = findAll(ref); if (hits.length > 1) { die(`"${ref}" matches ${hits.length} groups — use the id`); return null; } if (!hits.length) { die(`no group "${ref}"`); return null; } return hits[0]; };
-
-const projectFromPath = (p) => {
-  const abs = path.resolve(p);
-  if (!fs.existsSync(abs) || !fs.statSync(abs).isDirectory()) return null;
-  const r = spawnSync(process.execPath, [process.argv[1], 'project-id', '--json'], { cwd: abs, encoding: 'utf8' });
-  const line = (r.stdout || '').split('\n').find((l) => l.startsWith('{"project_id"'));
-  if (r.status !== 0 || !line) return null;
-  const j = JSON.parse(line);
-  return { type: 'project', id: j.project_id, name: j.name, path: path.dirname(path.dirname(path.dirname(path.dirname(path.dirname(j.config))))) };
-};
-const resolveMember = (ref) => {
-  const g = find(ref); if (g) return { type: 'group', id: g.id, name: g.title };
-  if (UUID.test(ref)) {
-    // a bare UUID that is not a group: a project id (name/path unknown until added by path)
-    for (const x of groups) for (const m of x.members || []) if (m.type === 'project' && m.id === ref) return { ...m };
-    return { type: 'project', id: ref };
-  }
-  return projectFromPath(ref);
-};
-// does `from` (a group id) reach `target` (a group id) through nesting?
-const reaches = (from, target, seen = new Set()) => {
-  if (from === target) return true; if (seen.has(from)) return false; seen.add(from);
-  return (byId.get(from)?.members || []).some((m) => m.type === 'group' && reaches(m.id, target, seen));
-};
-const flatten = (g, seen = new Set()) => {
-  const out = new Map(); if (seen.has(g.id)) return out; seen.add(g.id);
-  for (const m of g.members || []) {
-    if (m.type === 'project') out.set(m.id, m);
-    else if (byId.has(m.id)) for (const [k, v] of flatten(byId.get(m.id), seen)) out.set(k, v);
-  }
-  return out;
-};
-const label = (m) => m.type === 'group' ? `▸ ${byId.get(m.id)?.title || m.name || m.id}  (${m.id})` : `• ${m.name || '(project)'}  ${m.id}${m.path ? '  ' + m.path : ''}`;
-const printTree = (g, depth = 0, seen = new Set()) => {
-  console.log(`${'  '.repeat(depth)}▸ ${g.title}  (${g.id})`);
-  if (seen.has(g.id)) return; seen.add(g.id);
-  for (const m of g.members || []) {
-    if (m.type === 'group' && byId.has(m.id)) printTree(byId.get(m.id), depth + 1, seen);
-    else console.log(`${'  '.repeat(depth + 1)}${label(m)}`);
-  }
-};
-
-if (!sub || sub === 'help' || argl.includes('--help') || argl.includes('-h')) { help(); return; }
-
-if (sub === 'create') {
-  const name = rest.join(' ').trim(); if (!name) return die('group create <name>');
-  const di = argl.indexOf('--description');
-  const g = { type: 'project_group', id: randomUUID(), title: name, description: di >= 0 ? argl[di + 1] : '', members: [] };
-  save(g); return asJson ? console.log(JSON.stringify({ ok: true, group: g })) : console.log(`✔ group "${name}" ${g.id}`);
 }
-if (sub === 'add' || sub === 'remove') {
-  const g = one(rest[0]); if (!g) return; const refs = rest.slice(1); if (!refs.length) return die(`group ${sub} <group> <member…>`);
-  const results = [];
-  for (const ref of refs) {
-    const m = resolveMember(ref);
-    if (!m) { results.push({ ref, ok: false, error: 'not a group, project UUID, or repo path with a project brain' }); continue; }
-    if (sub === 'add') {
-      if (m.type === 'group' && reaches(m.id, g.id)) { results.push({ ref, ok: false, error: `cycle: "${m.name}" already contains "${g.title}"` }); continue; }
-      if ((g.members || []).some((x) => x.id === m.id)) { results.push({ ref, ok: true, note: 'already a member' }); continue; }
-      g.members = [...(g.members || []), m]; results.push({ ref, ok: true, added: m });
-    } else {
-      const before = (g.members || []).length; g.members = (g.members || []).filter((x) => x.id !== m.id);
-      results.push({ ref, ok: before !== g.members.length, removed: before !== g.members.length });
+
+/**
+ * v2 entry point — receives (args, context)
+ */
+export default async function main(args = [], context = {}) {
+  const { json = false, tr, log } = context;
+
+  const argl = Array.isArray(args) ? args : [];
+  const asJson = json || argl.includes('--json');
+  const recursive = argl.includes('--recursive') || argl.includes('-r');
+
+  // Strip the verb itself from forwarded args
+  const cleanArgs = argl.filter((a) => !['group', 'groups'].includes(a) && a !== '--json');
+  const pos = cleanArgs.filter((a) => !a.startsWith('-'));
+  const [sub, ...rest] = pos;
+
+  if (!sub || sub === 'help' || cleanArgs.includes('--help') || cleanArgs.includes('-h')) {
+    await printHelp(sub);
+    return { ok: true, data: null };
+  }
+
+  fs.mkdirSync(DIR, { recursive: true });
+  const groups = load();
+  const byId = new Map(groups.map((g) => [g.id, g]));
+
+  if (sub === 'create') {
+    const name = rest.join(' ').trim();
+    if (!name) return die('group create <name>');
+    const di = cleanArgs.indexOf('--description');
+    const g = { type: 'project_group', id: randomUUID(), title: name, description: di >= 0 ? cleanArgs[di + 1] : '', members: [] };
+    save(g, groups);
+    const result = { ok: true, group: g };
+    if (asJson) return result;
+    console.log(`✔ group "${name}" ${g.id}`);
+    return result;
+  }
+
+  if (sub === 'add' || sub === 'remove') {
+    const { group: g, error: err } = one(rest[0], groups);
+    if (err) return die(err);
+    const refs = rest.slice(1);
+    if (!refs.length) return die(`group ${sub} <group> <member…>`);
+    const results = [];
+    for (const ref of refs) {
+      let member = null;
+      if (UUID_RE.test(ref)) {
+        member = { type: 'project', id: ref };
+      } else {
+        const g2 = findGroup(ref, groups);
+        if (g2) member = { type: 'group', id: g2.id, name: g2.title };
+      }
+      if (!member) {
+        results.push({ ref, ok: false, error: 'not a group or project UUID' });
+        continue;
+      }
+      if (sub === 'add') {
+        if (member.type === 'group' && reaches(member.id, g.id, byId)) {
+          results.push({ ref, ok: false, error: 'cycle detected' });
+          continue;
+        }
+        if ((g.members || []).some((x) => x.id === member.id)) {
+          results.push({ ref, ok: true, note: 'already a member' });
+          continue;
+        }
+        g.members = [...(g.members || []), member];
+        results.push({ ref, ok: true, added: member });
+      } else {
+        const before = (g.members || []).length;
+        g.members = (g.members || []).filter((x) => x.id !== member.id);
+        results.push({ ref, ok: before !== g.members.length, removed: before !== g.members.length });
+      }
     }
+    save(g, groups);
+    if (results.some((r) => !r.ok)) process.exitCode = 1;
+    if (asJson) return { ok: !process.exitCode, group: g.id, results };
+    results.forEach((r) => console.log(`${r.ok ? '✔' : '✖'} ${r.ref}${r.error ? ' — ' + r.error : r.note ? ' — ' + r.note : ''}`));
+    return { ok: !process.exitCode, results };
   }
-  save(g);
-  if (results.some((r) => !r.ok)) process.exitCode = 1;
-  return asJson ? console.log(JSON.stringify({ ok: !process.exitCode, group: g.id, results })) : results.forEach((r) => console.log(`${r.ok ? '✔' : '✖'} ${r.ref}${r.error ? ' — ' + r.error : r.note ? ' — ' + r.note : ''}`));
-}
-if (sub === 'list') {
-  const rows = groups.map((g) => ({ id: g.id, name: g.title, members: (g.members || []).length, projects: flatten(g).size }));
-  return asJson ? console.log(JSON.stringify(rows)) : (rows.length ? rows.forEach((r) => console.log(`▸ ${r.name}  ${r.id}  (${r.members} direct, ${r.projects} projects)`)) : console.log('No groups yet — total-recall group create <name>'));
-}
-if (sub === 'show') { const g = one(rest[0]); if (!g) return; return asJson ? console.log(JSON.stringify(g)) : (console.log(`▸ ${g.title}  ${g.id}`), (g.members || []).forEach((m) => console.log('  ' + label(m)))); }
-if (sub === 'tree') {
-  if (rest[0]) { const g = one(rest[0]); if (!g) return; return asJson ? console.log(JSON.stringify(g)) : printTree(g); }
-  const nested = new Set(groups.flatMap((g) => (g.members || []).filter((m) => m.type === 'group').map((m) => m.id)));
-  const roots = groups.filter((g) => !nested.has(g.id));
-  return asJson ? console.log(JSON.stringify(roots.map((g) => g.id))) : roots.forEach((g) => printTree(g));
-}
-if (sub === 'members') {
-  const g = one(rest[0]); if (!g) return;
-  const list = recursive ? [...flatten(g).values()] : (g.members || []);
-  return asJson ? console.log(JSON.stringify(list)) : list.forEach((m) => console.log(label(m)));
-}
-if (sub === 'delete') {
-  const g = one(rest[0]); if (!g) return;
-  const parents = groups.filter((x) => (x.members || []).some((m) => m.type === 'group' && m.id === g.id));
-  if (parents.length) return die(`"${g.title}" is inside ${parents.map((p) => p.title).join(', ')} — remove it there first`);
-  fs.unlinkSync(path.join(DIR, `${g.id}.md`));
-  return asJson ? console.log(JSON.stringify({ ok: true, deleted: g.id })) : console.log(`✔ deleted "${g.title}"`);
-}
-die(`unknown subcommand "${sub}" — total-recall group --help`);
+
+  if (sub === 'list') {
+    const rows = groups.map((g) => ({ id: g.id, name: g.title, members: (g.members || []).length, projects: flattenMembers(g, byId).size }));
+    if (asJson) return { ok: true, data: rows };
+    if (rows.length) rows.forEach((r) => console.log(`▸ ${r.name}  ${r.id}  (${r.members} direct, ${r.projects} projects)`));
+    else console.log('No groups yet — total-recall group create <name>');
+    return { ok: true, data: rows };
+  }
+
+  if (sub === 'show') {
+    const { group: g, error: err } = one(rest[0], groups);
+    if (err) return die(err);
+    if (asJson) return { ok: true, data: g };
+    console.log(`▸ ${g.title}  ${g.id}`);
+    (g.members || []).forEach((m) => console.log(`  ${m.type === 'group' ? '▸' : '•'} ${m.name || m.id}`));
+    return { ok: true, data: g };
+  }
+
+  if (sub === 'tree') {
+    if (rest[0]) {
+      const { group: g, error: err } = one(rest[0], groups);
+      if (err) return die(err);
+      if (asJson) return { ok: true, data: g };
+      console.log(`▸ ${g.title}  (${g.id})`);
+      (g.members || []).forEach((m) => console.log(`  ${m.type === 'group' ? '▸' : '•'} ${m.name || m.id}`));
+      return { ok: true, data: g };
+    }
+    const nested = new Set(groups.flatMap((g) => (g.members || []).filter((m) => m.type === 'group').map((m) => m.id)));
+    const roots = groups.filter((g) => !nested.has(g.id));
+    if (asJson) return { ok: true, data: roots.map((g) => g.id) };
+    roots.forEach((g) => {
+      console.log(`▸ ${g.title}  (${g.id})`);
+      (g.members || []).forEach((m) => console.log(`  ${m.type === 'group' ? '▸' : '•'} ${m.name || m.id}`));
+    });
+    return { ok: true, data: roots.map((g) => g.id) };
+  }
+
+  if (sub === 'members') {
+    const { group: g, error: err } = one(rest[0], groups);
+    if (err) return die(err);
+    const list = recursive ? [...flattenMembers(g, byId).values()] : (g.members || []);
+    if (asJson) return { ok: true, data: list };
+    list.forEach((m) => console.log(`${m.type === 'group' ? '▸' : '•'} ${m.name || m.id}`));
+    return { ok: true, data: list };
+  }
+
+  if (sub === 'delete') {
+    const { group: g, error: err } = one(rest[0], groups);
+    if (err) return die(err);
+    const parents = groups.filter((x) => (x.members || []).some((m) => m.type === 'group' && m.id === g.id));
+    if (parents.length) return die(`"${g.title}" is inside ${parents.map((p) => p.title).join(', ')} — remove it there first`);
+    fs.unlinkSync(path.join(DIR, `${g.id}.md`));
+    if (asJson) return { ok: true, data: { deleted: g.id } };
+    console.log(`✔ deleted "${g.title}"`);
+    return { ok: true, data: { deleted: g.id } };
+  }
+
+  return die(`unknown subcommand "${sub}" — total-recall group --help`);
 }

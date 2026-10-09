@@ -13,7 +13,11 @@ import {
   builtinCommandNames,
   generatePluginCommand,
 } from '../src/command.mjs';
-import { wrapCommandExecution, EXIT_CODES } from '../src/contract.mjs';
+import { wrapCommandExecution, EXIT_CODES, isV2Command } from '../src/contract.mjs';
+import { isV1Command, upgradeCommand, wrapV1Command, v1Risk } from '../src/v1-wrapper.mjs';
+import { hasRiskGate, validateRisk, parseRiskArgs } from '../src/risk.mjs';
+import { writeRegistry, readRegistry, listHistory, snapshotForHistory } from '../src/registry.mjs';
+import { detectShadow, getCommandTargets, shadowWarning } from '../src/resolve.mjs';
 
 let tmpDir;
 let commandsDir;
@@ -186,4 +190,150 @@ test('contract wrapCommandExecution handles standard CLI contracts', async () =>
   // Test error execution
   await runner(['node', 'total-recall', 'contract-test', '--fail'], false);
   assert.equal(process.exitCode, EXIT_CODES.ERROR);
+});
+
+// === Risk Gate Tests ===
+
+test('hasRiskGate identifies gated risk classes', () => {
+  assert.equal(hasRiskGate('read'), false);
+  assert.equal(hasRiskGate('write'), false);
+  assert.equal(hasRiskGate('money'), true);
+  assert.equal(hasRiskGate('dns-cert'), true);
+  assert.equal(hasRiskGate('production-deploy'), true);
+  assert.equal(hasRiskGate('secret-revoke'), true);
+});
+
+test('validateRisk accepts valid classes and rejects invalid', () => {
+  assert.equal(validateRisk('read'), 'read');
+  assert.equal(validateRisk('money'), 'money');
+  assert.throws(() => validateRisk('unknown'), /Unknown risk class/);
+  assert.throws(() => validateRisk(''), /Unknown risk class/);
+});
+
+test('parseRiskArgs extracts --yes from args', () => {
+  const { cleanArgs, hasYes } = parseRiskArgs(['--yes', 'deploy', '--verbose']);
+  assert.equal(hasYes, true);
+  assert.deepEqual(cleanArgs, ['deploy', '--verbose']);
+
+  const result2 = parseRiskArgs(['deploy']);
+  assert.equal(result2.hasYes, false);
+  assert.deepEqual(result2.cleanArgs, ['deploy']);
+});
+
+// === v1 Wrapper Tests ===
+
+test('isV1Command detects v1 (no meta) vs v2 (meta export) files', () => {
+  const v1Path = path.join(commandsDir, 'v1-test.mjs');
+  const v2Path = path.join(commandsDir, 'v2-test.mjs');
+
+  // v1 file (no meta)
+  fs.writeFileSync(v1Path, 'export async function run() { return { ok: true }; }\n');
+  assert.equal(isV1Command(v1Path), true);
+
+  // v2 file (has meta)
+  fs.writeFileSync(v2Path, 'export const meta = { name: "test", risk: "read" };\nexport default async function main() {}\n');
+  // isV2Command check (does the same but in negative)
+  assert.equal(isV2Command(v2Path), true);
+  assert.equal(isV2Command(v1Path), false);
+});
+
+test('v1Risk reads risk from @risk tag', () => {
+  const cmdPath = path.join(commandsDir, 'risk-tag-test.mjs');
+  fs.writeFileSync(cmdPath, '// @risk secret-revoke\nexport async function run() {}\n');
+  assert.equal(v1Risk(cmdPath), 'secret-revoke');
+});
+
+test('v1Risk defaults to write when no tag present', () => {
+  const cmdPath = path.join(commandsDir, 'no-risk-tag.mjs');
+  fs.writeFileSync(cmdPath, 'export async function run() {}\n');
+  assert.equal(v1Risk(cmdPath), 'write');
+});
+
+// === Registry Tests ===
+
+test('writeRegistry and readRegistry round-trip', () => {
+  const name = 'registry-test';
+  commandCreate({ name, code: 'console.log("reg");', commandsDir });
+
+  const doc = writeRegistry({
+    name,
+    commandsDir,
+    scope: 'project',
+    risk: 'write',
+    version: 1,
+    author: 'test',
+    description: 'Registry test command',
+    source: 'inline',
+  });
+
+  assert.equal(doc.type, 'cli_command');
+  assert.equal(doc.name, name);
+  assert.equal(doc.risk, 'write');
+
+  const read = readRegistry(name, commandsDir);
+  assert.ok(read);
+  assert.equal(read.name, name);
+  assert.equal(read.risk, 'write');
+  assert.equal(read.scope, 'project');
+});
+
+test('snapshotForHistory saves a version and listHistory returns it', () => {
+  const name = 'history-test';
+  commandCreate({ name, code: 'console.log("v1");', commandsDir });
+
+  // Write initial registry
+  writeRegistry({
+    name,
+    commandsDir,
+    scope: 'project',
+    risk: 'read',
+    version: 1,
+    author: 'test',
+  });
+
+  // Update the command (simulating a new version)
+  fs.writeFileSync(path.join(commandsDir, `${name}.mjs`), 'console.log("v2");\n', 'utf8');
+
+  // Snapshot current
+  snapshotForHistory(name, commandsDir);
+
+  const versions = listHistory(name, commandsDir);
+  assert.ok(versions.length > 0);
+  assert.ok(versions.includes(1));
+});
+
+// === Resolve Tests ===
+
+test('detectShadow refuses built-in names', () => {
+  assert.throws(() => detectShadow('start'), /built-in Total Recall command/);
+  assert.throws(() => detectShadow('secret'), /built-in Total Recall command/);
+});
+
+test('detectShadow with throwOnBuiltin=false returns level:builtin', () => {
+  const result = detectShadow('start', { throwOnBuiltin: false });
+  assert.equal(result.level, 'builtin');
+  assert.equal(result.shadows, 'start');
+});
+
+test('shadowWarning returns warning for shadowed commands', () => {
+  const warn = shadowWarning('start');
+  assert.ok(warn);
+  assert.ok(warn.includes('built-in'));
+});
+
+// === Contract: isV2Command ===
+
+test('isV2Command detects v2 files', () => {
+  const v2Path = path.join(commandsDir, 'v2-detect.mjs');
+  fs.writeFileSync(v2Path, 'export const meta = { name: "test", risk: "read", version: 2 };\nexport default async function main() {}\n');
+  assert.equal(isV2Command(v2Path), true);
+});
+
+test('isV2Command returns false for v1 or missing files', () => {
+  const v1Path = path.join(commandsDir, 'v1-detect.mjs');
+  fs.writeFileSync(v1Path, 'export async function run() {}\n');
+  assert.equal(isV2Command(v1Path), false);
+
+  const missingPath = path.join(commandsDir, 'nonexistent.mjs');
+  assert.equal(isV2Command(missingPath), false);
 });

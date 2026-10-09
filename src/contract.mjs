@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
 import { spawn } from 'node:child_process';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 
 /**
  * Standard Composable CLI v2 Command Contract
@@ -92,4 +92,19 @@ export function wrapCommandExecution(options = {}) {
       process.exitCode = exitCode;
     }
   };
+}
+
+/**
+ * Detect whether a command file is v2 (export const meta present).
+ *
+ * @param {string} filePath
+ * @returns {boolean}
+ */
+export function isV2Command(filePath) {
+  try {
+    const content = fs.readFileSync(filePath, 'utf8');
+    return /export\s+const\s+meta\s*=/.test(content);
+  } catch {
+    return false;
+  }
 }

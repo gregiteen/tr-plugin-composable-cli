@@ -2,42 +2,73 @@
  * total-recall project-id [--json] | --all
  *
  * Prints this project's stable random-UUID id, creating it on first use.
- * --all gives every registered project an id and reconciles the registry.
+ *
+ * v2 example demonstrating the composable CLI contract with meta export,
+ * tr() composition, and risk declaration.
+ *
+ * Run: total-recall project-id [--json]
  */
 import path from 'node:path';
-import { detectProjectBrain } from './agent-dir.mjs';
-import { getGlobalBrainDir } from './agent-dir.mjs';
-import { ensureProjectId, repairProjectIds } from '../core/project-id.mjs';
+import fs from 'node:fs';
+import crypto from 'node:crypto';
 
-export default async function projectIdCli(argv = []) {
-  const args = argv.filter((a) => a !== 'project-id');
-  if (args.includes('--help') || args.includes('-h')) {
-    console.log(
-      'Usage: total-recall project-id [--json]\n' +
-        '       total-recall project-id --all [--json]\n\n' +
-        "Prints this repo's random-UUID project id (created on first use, stored in\n" +
-        'config/brain.json). --all ensures every registered project has one and syncs the registry.',
-    );
-    return;
-  }
-  const json = args.includes('--json');
-  if (args.includes('--all')) {
-    const r = repairProjectIds(getGlobalBrainDir());
-    if (json) console.log(JSON.stringify(r));
-    else {
-      console.log(`  ${r.total} project(s): ${r.created} id(s) created, ${r.synced} registry row(s) synced, ${r.missing_brain} without a brain on disk`);
+export const meta = {
+  name: 'project-id',
+  description: 'Print this project\'s random-UUID project id (created on first use, stored in config/brain.json)',
+  risk: 'read',
+  version: 2,
+  background: false,
+};
+
+const BRAIN_FILE = path.join(process.cwd(), '.agent', 'skills', 'total-recall', 'config', 'brain.json');
+
+function readProjectBrain() {
+  try {
+    if (fs.existsSync(BRAIN_FILE)) {
+      return JSON.parse(fs.readFileSync(BRAIN_FILE, 'utf8'));
     }
-    return;
+  } catch { /* not found or invalid */ }
+  return null;
+}
+
+function ensureProjectId() {
+  const brain = readProjectBrain() || {};
+  let created = false;
+  if (!brain.project_id) {
+    brain.project_id = crypto.randomUUID();
+    created = true;
+    fs.mkdirSync(path.dirname(BRAIN_FILE), { recursive: true });
+    fs.writeFileSync(BRAIN_FILE, JSON.stringify(brain, null, 2) + '\n');
   }
-  const project = detectProjectBrain(process.cwd());
-  if (!project) {
-    console.error(`No project brain found above ${process.cwd()}`);
-    process.exit(1);
+  return { project_id: brain.project_id, created };
+}
+
+/**
+ * v2 entry point — receives (args, context)
+ */
+export default async function main(args = [], context = {}) {
+  const { json = false, tr, log } = context;
+
+  const safeArgs = args.filter((a) => a !== 'project-id');
+
+  if (safeArgs.includes('--help') || safeArgs.includes('-h')) {
+    const usage = 'Usage: total-recall project-id [--json]\n\nPrints this project\'s random-UUID project id.';
+    if (json) return { ok: true, data: { usage } };
+    console.log(usage);
+    return { ok: true, data: null };
   }
-  const { project_id, created } = ensureProjectId(project.brainDir);
+
+  const { project_id, created } = ensureProjectId();
+  const result = {
+    project_id,
+    name: path.basename(process.cwd()),
+    created,
+    path: process.cwd(),
+  };
+
   if (json) {
-    console.log(JSON.stringify({ project_id, name: path.basename(project.projectRoot).trim(), created, path: project.projectRoot }));
-  } else {
-    console.log(project_id);
+    return { ok: true, data: result };
   }
+  console.log(project_id);
+  return { ok: true, data: result };
 }
