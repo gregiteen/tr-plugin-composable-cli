@@ -2,10 +2,23 @@
   "$schema": "https://github.com/gregiteen/total-recall/blob/main/metadata.plugin.schema.json",
   "id": "composable-cli",
   "name": "Composable CLI",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Total Recall composable CLI plugin: create, compose, register, test and safely run custom verbs; every command listed in the instruction surfaces.",
   "author": "Total Recall contributors",
   "license": "MIT",
+  "branding": {
+    "icon": "💻",
+    "image": "/brand/plugins/composable-cli.svg",
+    "color": "#14b8a6",
+    "badge": "CLI Engine"
+  },
+  "secrets": [
+    {
+      "key": "COMPOSABLE_CLI_AUTH_TOKEN",
+      "description": "Optional token for distributed command runners",
+      "required": false
+    }
+  ],
   "cli": {
     "command": "composable-cli",
     "handler": "./cli.mjs",
@@ -13,6 +26,50 @@
       {
         "name": "status",
         "description": "Show which Composable CLI subcommands are implemented"
+      },
+      {
+        "name": "create",
+        "description": "Create a new custom CLI command"
+      },
+      {
+        "name": "read",
+        "description": "Show the source of a custom command"
+      },
+      {
+        "name": "update",
+        "description": "Update an existing custom command"
+      },
+      {
+        "name": "remove",
+        "description": "Delete a custom command"
+      },
+      {
+        "name": "list",
+        "description": "List all custom commands in scope"
+      },
+      {
+        "name": "show",
+        "description": "Show command metadata and source"
+      },
+      {
+        "name": "history",
+        "description": "Show version history of a command"
+      },
+      {
+        "name": "rollback",
+        "description": "Roll back a command to a previous version"
+      },
+      {
+        "name": "upgrade",
+        "description": "Upgrade a v1 command to v2 format"
+      },
+      {
+        "name": "test",
+        "description": "Show the test file for a command"
+      },
+      {
+        "name": "promote",
+        "description": "Promote a command into a plugin directory"
       }
     ]
   },
@@ -36,5 +93,80 @@
       "path": "./skills/composable-cli/SKILL.md",
       "description": "Total Recall composable CLI plugin: create, compose, register, test and safely run custom verbs; every command listed in the instruction surfaces."
     }
-  ]
+  ],
+  "card_face": {
+    "skin": "studio-rack",
+    "theme": "vibrant",
+    "headline": "Dynamic Agent Command Composition",
+    "primary_color": "#14b8a6",
+    "secondary_color": "#134e4a",
+    "accent_color": "#2dd4bf",
+    "touch_layout": "comfortable",
+    "interactive": true,
+    "quick_actions": [
+      {
+        "subcommand": "status",
+        "label": "STATUS",
+        "icon": "⚡"
+      },
+      {
+        "subcommand": "create",
+        "label": "CREATE",
+        "icon": "⚙️"
+      },
+      {
+        "subcommand": "read",
+        "label": "READ",
+        "icon": "⚙️"
+      },
+      {
+        "subcommand": "update",
+        "label": "UPDATE",
+        "icon": "⚙️"
+      }
+    ],
+    "metrics": [
+      {
+        "label": "KBPS",
+        "value": "320"
+      },
+      {
+        "label": "VER",
+        "value": "v0.2.0"
+      },
+      {
+        "label": "CH",
+        "value": "STEREO"
+      },
+      {
+        "label": "STATUS",
+        "value": "ONLINE"
+      }
+    ]
+  },
+  "ui": {
+    "elements": [
+      {
+        "id": "card",
+        "kind": "card",
+        "tag": "tr-composable-cli-card",
+        "module": "ui/card.js",
+        "description": "Composable CLI Card Face"
+      }
+    ]
+  },
+  "ssss_schemas": {
+    "categories": [
+      {
+        "name": "composable-commands",
+        "description": "Registered composable CLI commands and aliases",
+        "node_type": "memory"
+      },
+      {
+        "name": "composed-workflows",
+        "description": "Composed multi-step CLI workflow definitions",
+        "node_type": "memory"
+      }
+    ]
+  }
 }
