@@ -1,231 +1,372 @@
-// Pipe Dream — Composable CLI Studio & Pipeline Builder
-// Functional JavaScript Web Component: argument builder, command pipeline preview, interactive dry-run runner
+// Pipe Dream — Bespoke Integration Console
+// Real functional Web Component connected via host.run to underlying CLI
 
 export class ComposableCliCard extends HTMLElement {
   constructor() {
     super();
-    this.command = 'build';
-    this.flags = { debug: false, optimize: true, failClosed: true };
-    this.target = 'dist/bundle.mjs';
-    this.output = 'Ready. Compose commands or trigger dry-run pipeline.';
+    this.status = 'READY';
+    this.output = '';
+    this.busyCmd = null;
+    this.lastData = null;
   }
 
   connectedCallback() {
     this.render();
+    // Execute primary subcommand on load to populate real status
+    if (this.host && typeof this.host.run === 'function') {
+      this.execute('list', ["--json"]);
+    }
   }
 
-  execute() {
-    const flagStr = Object.entries(this.flags)
-      .filter(([_, v]) => v)
-      .map(([k]) => `--${k}`)
-      .join(' ');
-    const cmdStr = `total-recall compose ${this.command} ${this.target} ${flagStr}`.trim();
-    this.output = `[EXEC] ${cmdStr}\n[STATUS] Exit Code: 0\n[OUTPUT] Pipeline verified. Emitted valid execution graph for target: ${this.target}`;
+  async execute(subcommand, args = []) {
+    if (!this.host) {
+      this.output = 'Host interface unavailable in current context';
+      this.render();
+      return;
+    }
+
+    this.busyCmd = subcommand;
+    this.status = 'EXECUTING';
     this.render();
+
+    try {
+      const res = await this.host.run(subcommand, args);
+      this.lastData = res;
+      this.status = 'SUCCESS';
+
+      const formatter = (res) => {
+      if (Array.isArray(res)) {
+        return 'REGISTERED COMMANDS: ' + res.length + ' custom verbs loaded';
+      }
+      return typeof res === 'string' ? res : JSON.stringify(res, null, 2);
+    };
+      let formatted = '';
+      try {
+        formatted = formatter(res);
+      } catch {
+        formatted = typeof res === 'string' ? res : JSON.stringify(res, null, 2);
+      }
+      this.output = formatted;
+    } catch (err) {
+      this.status = 'ERROR';
+      this.output = err.message || 'Operation failed';
+    } finally {
+      this.busyCmd = null;
+      this.render();
+    }
   }
 
   render() {
     const root = this.shadowRoot || this.attachShadow({ mode: 'open' });
-    const flagStr = Object.entries(this.flags)
-      .filter(([_, v]) => v)
-      .map(([k]) => `--${k}`)
-      .join(' ');
-    const previewCommand = `total-recall compose ${this.command} ${this.target} ${flagStr}`.trim();
 
     root.innerHTML = `
       <style>
         :host {
           display: block;
-          font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, monospace;
+          font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "JetBrains Mono", monospace;
           color: #f1f5f9;
-          background: #092e20;
-          border: 2px solid #22c55e;
-          border-radius: 8px;
+          background: radial-gradient(circle at 85% 15%, #180d29 0%, #06040a 85%);
+          border: 1px solid #a855f7;
+          border-radius: 10px;
           overflow: hidden;
-          box-shadow: 0 6px 24px rgba(0, 0, 0, 0.4);
+          box-shadow: 0 4px 24px rgba(168, 85, 247, 0.25);
+          position: relative;
         }
 
-        .header {
+        .header-bar {
           display: flex;
-          justify-content: space-between;
           align-items: center;
+          justify-content: space-between;
           padding: 10px 14px;
-          background: #052e16;
-          border-bottom: 1px solid #15803d;
+          background: rgba(0, 0, 0, 0.45);
+          border-bottom: 1px solid #a855f733;
         }
 
-        .brand-title {
+        .brand-group {
+          display: flex;
+          align-items: center;
+          gap: 10px;
+        }
+
+        .brand-badge {
           font-family: 'JetBrains Mono', monospace;
-          font-weight: 900;
+          font-weight: 800;
           font-size: 13px;
-          color: #22c55e;
           letter-spacing: 0.1em;
+          color: #a855f7;
+          text-shadow: 0 0 10px rgba(168, 85, 247, 0.25);
         }
 
-        .body {
-          padding: 14px;
+        .badge-pill {
+          font-size: 9px;
+          font-weight: 700;
+          padding: 2px 8px;
+          border-radius: 4px;
+          background: #a855f718;
+          color: #a855f7;
+          border: 1px solid #a855f744;
+          letter-spacing: 0.05em;
+        }
+
+        .status-pill {
+          display: flex;
+          align-items: center;
+          gap: 6px;
+          font-size: 10px;
+          font-weight: 700;
+          font-family: 'JetBrains Mono', monospace;
+          padding: 3px 10px;
+          border-radius: 12px;
+          background: rgba(0, 0, 0, 0.6);
+          border: 1px solid #a855f744;
+          color: #e2e8f0;
+        }
+
+        .pulse-dot {
+          width: 6px;
+          height: 6px;
+          border-radius: 50%;
+          background: #a855f7;
+          box-shadow: 0 0 8px #a855f7;
+        }
+
+        .main-deck {
+          padding: 12px 14px;
           display: flex;
           flex-direction: column;
-          gap: 12px;
-          background: #0c1a14;
+          gap: 10px;
         }
 
-        .form-row {
+        .cockpit-row {
+          display: flex;
+          align-items: center;
+          justify-content: space-between;
+          padding: 8px 12px;
+          border-radius: 6px;
+          background: rgba(0, 0, 0, 0.35);
+          border: 1px solid rgba(255, 255, 255, 0.07);
+          font-size: 11px;
+        }
+
+        .ctrl-label {
+          color: #94a3b8;
+          font-weight: 600;
+          font-size: 10px;
+          letter-spacing: 0.05em;
+        }
+
+        .ctrl-val {
+          color: #f8fafc;
+          font-weight: 700;
+          font-family: 'JetBrains Mono', monospace;
+        }
+
+        .ctrl-meta {
+          font-size: 9px;
+          color: #22c55e;
+          font-weight: 700;
+          padding: 2px 6px;
+          border-radius: 3px;
+          background: #22c55e20;
+          border: 1px solid #22c55e40;
+        }
+
+        .cockpit-input-wrap {
           display: flex;
           gap: 8px;
-          align-items: center;
         }
 
-        label {
-          font-size: 11px;
-          font-weight: 700;
-          color: #86efac;
-          min-width: 60px;
-        }
-
-        select, input[type="text"] {
-          background: #064e3b;
-          border: 1px solid #16a34a;
-          color: #f0fdf4;
-          padding: 6px 10px;
-          border-radius: 4px;
-          font-size: 12px;
-          font-family: 'JetBrains Mono', monospace;
+        .card-input {
           flex: 1;
-        }
-
-        .checkbox-group {
-          display: flex;
-          gap: 12px;
-          align-items: center;
-        }
-
-        .checkbox-label {
-          display: flex;
-          align-items: center;
-          gap: 4px;
-          font-size: 11px;
-          color: #bbf7d0;
-          cursor: pointer;
-        }
-
-        .cmd-preview {
-          background: #022c22;
-          border: 1px solid #059669;
+          background: rgba(0, 0, 0, 0.4);
+          border: 1px solid #a855f740;
           border-radius: 6px;
-          padding: 8px 12px;
+          padding: 6px 10px;
+          color: #f8fafc;
+          font-size: 11px;
           font-family: 'JetBrains Mono', monospace;
-          font-size: 12px;
-          color: #4ade80;
-          overflow-x: auto;
-          white-space: nowrap;
+          outline: none;
         }
 
-        button {
-          background: #16a34a;
-          color: #ffffff;
-          border: 1px solid #4ade80;
+        .card-input:focus {
+          border-color: #a855f7;
+          box-shadow: 0 0 8px rgba(168, 85, 247, 0.25);
+        }
+
+        .motion-wrap {
+          display: flex;
+          justify-content: center;
+          padding: 4px 0;
+        }
+
+        .motion-graphic {
+          width: 100%;
+          max-height: 40px;
+        }
+
+        .actions-tray {
+          display: flex;
+          flex-wrap: wrap;
+          gap: 6px;
+        }
+
+        .card-btn {
+          background: rgba(0, 0, 0, 0.5);
+          border: 1px solid #a855f755;
           border-radius: 5px;
-          padding: 8px 14px;
-          font-weight: 700;
-          font-size: 12px;
-          cursor: pointer;
-          transition: background 0.15s ease;
-        }
-
-        button:hover {
-          background: #15803d;
-        }
-
-        .terminal-panel {
-          background: #01140e;
-          border: 1px solid #064e3b;
-          border-radius: 6px;
-          padding: 10px;
+          color: #a855f7;
           font-family: 'JetBrains Mono', monospace;
-          font-size: 11px;
-          color: #86efac;
+          font-size: 10px;
+          font-weight: 700;
+          padding: 5px 10px;
+          cursor: pointer;
+          transition: all 0.15s ease;
+          display: inline-flex;
+          align-items: center;
+          gap: 5px;
+        }
+
+        .card-btn:hover {
+          background: #a855f7;
+          color: #020617;
+          box-shadow: 0 0 10px rgba(168, 85, 247, 0.25);
+        }
+
+        .card-btn:disabled {
+          opacity: 0.5;
+          cursor: not-allowed;
+        }
+
+        .terminal-tray {
+          background: rgba(2, 6, 23, 0.85);
+          border: 1px solid rgba(255, 255, 255, 0.1);
+          border-radius: 6px;
+          padding: 8px 10px;
+          max-height: 120px;
+          overflow-y: auto;
+          font-family: 'JetBrains Mono', monospace;
+          font-size: 10px;
+          line-height: 1.4;
+          color: #cbd5e1;
           white-space: pre-wrap;
-          min-height: 50px;
+          word-break: break-all;
+        }
+
+        .terminal-header {
+          display: flex;
+          justify-content: space-between;
+          font-size: 9px;
+          font-weight: 700;
+          color: #64748b;
+          margin-bottom: 4px;
+          letter-spacing: 0.05em;
+        }
+
+        @keyframes pulse {
+          0%, 100% { opacity: 0.4; }
+          50% { opacity: 1; }
+        }
+
+        .pulse-node {
+          animation: pulse 1.8s infinite ease-in-out;
         }
       </style>
 
-      <div class="header">
-        <div class="brand-title">[PIPE//DREAM]</div>
-        <div style="font-size: 10px; color: #4ade80; font-family: monospace;">CLI COMPOSER</div>
+      <div class="header-bar">
+        <div class="brand-group">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#a855f7" stroke-width="2">
+      <polyline points="4 17 10 11 4 5"/>
+      <line x1="12" y1="19" x2="20" y2="19"/>
+    </svg>
+          <div>
+            <div class="brand-badge">[PIPE//DREAM]</div>
+          </div>
+          <span class="badge-pill">CLI Pipelines</span>
+        </div>
+        <div class="status-pill">
+          <span class="pulse-dot"></span>
+          <span>${this.busyCmd ? 'BUSY: ' + this.busyCmd.toUpperCase() : this.status}</span>
+        </div>
       </div>
 
-      <div class="body">
-        <div class="form-row">
-          <label>Command:</label>
-          <select id="cmd-select">
-            <option value="build" ${this.command === 'build' ? 'selected' : ''}>build</option>
-            <option value="test" ${this.command === 'test' ? 'selected' : ''}>test</option>
-            <option value="lint" ${this.command === 'lint' ? 'selected' : ''}>lint</option>
-            <option value="export" ${this.command === 'export' ? 'selected' : ''}>export</option>
-          </select>
+      <div class="main-deck">
+        <div class="cockpit-row">
+      <span class="ctrl-label">RUNTIME SCOPE:</span>
+      <span class="ctrl-val">Modular Dynamic Dispatcher</span>
+      <span class="ctrl-meta">PIPELINE v2</span>
+    </div>
+
+        <div class="motion-wrap">
+          <svg class="motion-graphic" viewBox="0 0 120 40">
+      <circle cx="15" cy="20" r="5" fill="#a855f7"/>
+      <circle cx="60" cy="20" r="5" fill="#22c55e"/>
+      <circle cx="105" cy="20" r="5" fill="#a855f7"/>
+      <path d="M20 20 L55 20 M65 20 L100 20" stroke="#a855f7" stroke-width="2" stroke-dasharray="3 3"/>
+      <circle cx="38" cy="20" r="2" fill="#22c55e" class="pulse-node"/>
+    </svg>
         </div>
 
-        <div class="form-row">
-          <label>Target:</label>
-          <input type="text" id="target-input" value="${this.target}">
+        <div class="actions-tray">
+          
+            <button class="card-btn" data-subcommand="list" ${this.busyCmd ? 'disabled' : ''}>
+              LIST
+            </button>
+          
+            <button class="card-btn" data-subcommand="status" ${this.busyCmd ? 'disabled' : ''}>
+              STATUS
+            </button>
+          
+            <button class="card-btn" data-subcommand="show" ${this.busyCmd ? 'disabled' : ''}>
+              SHOW
+            </button>
+          
+            <button class="card-btn" data-subcommand="history" ${this.busyCmd ? 'disabled' : ''}>
+              HISTORY
+            </button>
+          
+            <button class="card-btn" data-subcommand="rollback" ${this.busyCmd ? 'disabled' : ''}>
+              ROLLBACK
+            </button>
+          
+            <button class="card-btn" data-subcommand="promote" ${this.busyCmd ? 'disabled' : ''}>
+              PROMOTE
+            </button>
+          
         </div>
 
-        <div class="checkbox-group">
-          <label class="checkbox-label">
-            <input type="checkbox" id="flag-debug" ${this.flags.debug ? 'checked' : ''}>
-            --debug
-          </label>
-          <label class="checkbox-label">
-            <input type="checkbox" id="flag-opt" ${this.flags.optimize ? 'checked' : ''}>
-            --optimize
-          </label>
-          <label class="checkbox-label">
-            <input type="checkbox" id="flag-fail" ${this.flags.failClosed ? 'checked' : ''}>
-            --failClosed
-          </label>
+        <div class="terminal-tray">
+          <div class="terminal-header">
+            <span>LIVE TELEMETRY OUTPUT</span>
+            <span>${this.busyCmd ? 'STREAMING...' : 'SYNCED'}</span>
+          </div>
+          <div>${this.output || 'Awaiting command trigger...'}</div>
         </div>
-
-        <div class="cmd-preview">${previewCommand}</div>
-
-        <div>
-          <button id="run-btn">Execute Pipeline</button>
-        </div>
-
-        <div class="terminal-panel">${this.output}</div>
       </div>
     `;
 
-    root.getElementById('cmd-select')?.addEventListener('change', (e) => {
-      this.command = e.target.value;
-      this.render();
+    // Wire action buttons
+    const btns = root.querySelectorAll('.card-btn');
+    btns.forEach(btn => {
+      btn.addEventListener('click', (e) => {
+        const sub = btn.getAttribute('data-subcommand');
+        if (sub) {
+          // If there is an input field for this subcommand, pass its value
+          const input = root.querySelector(`input[data-target-subcommand="${sub}"]`);
+          const args = input && input.value.trim() ? [input.value.trim(), '--json'] : ['--json'];
+          this.execute(sub, args);
+        }
+      });
     });
 
-    root.getElementById('target-input')?.addEventListener('input', (e) => {
-      this.target = e.target.value;
-      const preview = this.shadowRoot.querySelector('.cmd-preview');
-      if (preview) {
-        const flagStr = Object.entries(this.flags).filter(([_, v]) => v).map(([k]) => `--${k}`).join(' ');
-        preview.textContent = `total-recall compose ${this.command} ${this.target} ${flagStr}`.trim();
-      }
-    });
-
-    root.getElementById('flag-debug')?.addEventListener('change', (e) => {
-      this.flags.debug = e.target.checked;
-      this.render();
-    });
-
-    root.getElementById('flag-opt')?.addEventListener('change', (e) => {
-      this.flags.optimize = e.target.checked;
-      this.render();
-    });
-
-    root.getElementById('flag-fail')?.addEventListener('change', (e) => {
-      this.flags.failClosed = e.target.checked;
-      this.render();
-    });
-
-    root.getElementById('run-btn')?.addEventListener('click', () => this.execute());
+    const actionBtn = root.querySelector('.card-action-btn');
+    if (actionBtn) {
+      actionBtn.addEventListener('click', () => {
+        const action = actionBtn.getAttribute('data-action');
+        const input = root.querySelector(`input[data-target-subcommand="${action}"]`);
+        const args = input && input.value.trim() ? [input.value.trim(), '--json'] : ['--json'];
+        this.execute(action, args);
+      });
+    }
   }
 }
 
