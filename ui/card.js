@@ -1,4 +1,4 @@
-// Pipe Dream — Bespoke Integration Console
+// CmdSmith — Bespoke Integration Console
 // Real functional Web Component connected via host.run to underlying CLI
 
 export class ComposableCliCard extends HTMLElement {
@@ -12,9 +12,8 @@ export class ComposableCliCard extends HTMLElement {
 
   connectedCallback() {
     this.render();
-    // Execute primary subcommand on load to populate real status
     if (this.host && typeof this.host.run === 'function') {
-      this.execute('list', ["--json"]);
+      this.execute('status', []);
     }
   }
 
@@ -26,27 +25,14 @@ export class ComposableCliCard extends HTMLElement {
     }
 
     this.busyCmd = subcommand;
-    this.status = 'EXECUTING';
+    this.status = 'BUSY';
     this.render();
 
     try {
       const res = await this.host.run(subcommand, args);
       this.lastData = res;
-      this.status = 'SUCCESS';
-
-      const formatter = (res) => {
-      if (Array.isArray(res)) {
-        return 'REGISTERED COMMANDS: ' + res.length + ' custom verbs loaded';
-      }
-      return typeof res === 'string' ? res : JSON.stringify(res, null, 2);
-    };
-      let formatted = '';
-      try {
-        formatted = formatter(res);
-      } catch {
-        formatted = typeof res === 'string' ? res : JSON.stringify(res, null, 2);
-      }
-      this.output = formatted;
+      this.status = 'ONLINE';
+      this.output = typeof res === 'string' ? res : JSON.stringify(res, null, 2);
     } catch (err) {
       this.status = 'ERROR';
       this.output = err.message || 'Operation failed';
@@ -58,315 +44,52 @@ export class ComposableCliCard extends HTMLElement {
 
   render() {
     const root = this.shadowRoot || this.attachShadow({ mode: 'open' });
-
-    root.innerHTML = `
-      <style>
-        :host {
-          display: block;
-          font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "JetBrains Mono", monospace;
-          color: #f1f5f9;
-          background: radial-gradient(circle at 85% 15%, #180d29 0%, #06040a 85%);
-          border: 1px solid #a855f7;
-          border-radius: 10px;
-          overflow: hidden;
-          box-shadow: 0 4px 24px rgba(168, 85, 247, 0.25);
-          position: relative;
-        }
-
-        .header-bar {
-          display: flex;
-          align-items: center;
-          justify-content: space-between;
-          padding: 10px 14px;
-          background: rgba(0, 0, 0, 0.45);
-          border-bottom: 1px solid #a855f733;
-        }
-
-        .brand-group {
-          display: flex;
-          align-items: center;
-          gap: 10px;
-        }
-
-        .brand-badge {
-          font-family: 'JetBrains Mono', monospace;
-          font-weight: 800;
-          font-size: 13px;
-          letter-spacing: 0.1em;
-          color: #a855f7;
-          text-shadow: 0 0 10px rgba(168, 85, 247, 0.25);
-        }
-
-        .badge-pill {
-          font-size: 9px;
-          font-weight: 700;
-          padding: 2px 8px;
-          border-radius: 4px;
-          background: #a855f718;
-          color: #a855f7;
-          border: 1px solid #a855f744;
-          letter-spacing: 0.05em;
-        }
-
-        .status-pill {
-          display: flex;
-          align-items: center;
-          gap: 6px;
-          font-size: 10px;
-          font-weight: 700;
-          font-family: 'JetBrains Mono', monospace;
-          padding: 3px 10px;
-          border-radius: 12px;
-          background: rgba(0, 0, 0, 0.6);
-          border: 1px solid #a855f744;
-          color: #e2e8f0;
-        }
-
-        .pulse-dot {
-          width: 6px;
-          height: 6px;
-          border-radius: 50%;
-          background: #a855f7;
-          box-shadow: 0 0 8px #a855f7;
-        }
-
-        .main-deck {
-          padding: 12px 14px;
-          display: flex;
-          flex-direction: column;
-          gap: 10px;
-        }
-
-        .cockpit-row {
-          display: flex;
-          align-items: center;
-          justify-content: space-between;
-          padding: 8px 12px;
-          border-radius: 6px;
-          background: rgba(0, 0, 0, 0.35);
-          border: 1px solid rgba(255, 255, 255, 0.07);
-          font-size: 11px;
-        }
-
-        .ctrl-label {
-          color: #94a3b8;
-          font-weight: 600;
-          font-size: 10px;
-          letter-spacing: 0.05em;
-        }
-
-        .ctrl-val {
-          color: #f8fafc;
-          font-weight: 700;
-          font-family: 'JetBrains Mono', monospace;
-        }
-
-        .ctrl-meta {
-          font-size: 9px;
-          color: #22c55e;
-          font-weight: 700;
-          padding: 2px 6px;
-          border-radius: 3px;
-          background: #22c55e20;
-          border: 1px solid #22c55e40;
-        }
-
-        .cockpit-input-wrap {
-          display: flex;
-          gap: 8px;
-        }
-
-        .card-input {
-          flex: 1;
-          background: rgba(0, 0, 0, 0.4);
-          border: 1px solid #a855f740;
-          border-radius: 6px;
-          padding: 6px 10px;
-          color: #f8fafc;
-          font-size: 11px;
-          font-family: 'JetBrains Mono', monospace;
-          outline: none;
-        }
-
-        .card-input:focus {
-          border-color: #a855f7;
-          box-shadow: 0 0 8px rgba(168, 85, 247, 0.25);
-        }
-
-        .motion-wrap {
-          display: flex;
-          justify-content: center;
-          padding: 4px 0;
-        }
-
-        .motion-graphic {
-          width: 100%;
-          max-height: 40px;
-        }
-
-        .actions-tray {
-          display: flex;
-          flex-wrap: wrap;
-          gap: 6px;
-        }
-
-        .card-btn {
-          background: rgba(0, 0, 0, 0.5);
-          border: 1px solid #a855f755;
-          border-radius: 5px;
-          color: #a855f7;
-          font-family: 'JetBrains Mono', monospace;
-          font-size: 10px;
-          font-weight: 700;
-          padding: 5px 10px;
-          cursor: pointer;
-          transition: all 0.15s ease;
-          display: inline-flex;
-          align-items: center;
-          gap: 5px;
-        }
-
-        .card-btn:hover {
-          background: #a855f7;
-          color: #020617;
-          box-shadow: 0 0 10px rgba(168, 85, 247, 0.25);
-        }
-
-        .card-btn:disabled {
-          opacity: 0.5;
-          cursor: not-allowed;
-        }
-
-        .terminal-tray {
-          background: rgba(2, 6, 23, 0.85);
-          border: 1px solid rgba(255, 255, 255, 0.1);
-          border-radius: 6px;
-          padding: 8px 10px;
-          max-height: 120px;
-          overflow-y: auto;
-          font-family: 'JetBrains Mono', monospace;
-          font-size: 10px;
-          line-height: 1.4;
-          color: #cbd5e1;
-          white-space: pre-wrap;
-          word-break: break-all;
-        }
-
-        .terminal-header {
-          display: flex;
-          justify-content: space-between;
-          font-size: 9px;
-          font-weight: 700;
-          color: #64748b;
-          margin-bottom: 4px;
-          letter-spacing: 0.05em;
-        }
-
-        @keyframes pulse {
-          0%, 100% { opacity: 0.4; }
-          50% { opacity: 1; }
-        }
-
-        .pulse-node {
-          animation: pulse 1.8s infinite ease-in-out;
-        }
-      </style>
-
-      <div class="header-bar">
-        <div class="brand-group">
-          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#a855f7" stroke-width="2">
-      <polyline points="4 17 10 11 4 5"/>
-      <line x1="12" y1="19" x2="20" y2="19"/>
-    </svg>
-          <div>
-            <div class="brand-badge">[PIPE//DREAM]</div>
-          </div>
-          <span class="badge-pill">CLI Pipelines</span>
+    const styles = "\n      :host {\n        display: block;\n        font-family: -apple-system, BlinkMacSystemFont, \"Segoe UI\", Roboto, \"JetBrains Mono\", monospace;\n        color: #f8fafc;\n        background: #0b1329;\n        border: 2px solid #38bdf8;\n        border-radius: 12px;\n        overflow: hidden;\n        box-shadow: 0 8px 32px rgba(56, 189, 248, 0.25);\n      }\n      .blueprint-top {\n        display: flex;\n        justify-content: space-between;\n        align-items: center;\n        padding: 10px 14px;\n        background: #0f1c3f;\n        border-bottom: 1px dashed #38bdf8;\n      }\n      .brand-wrap {\n        display: flex;\n        align-items: center;\n        gap: 8px;\n      }\n      .brand-wrap h3 {\n        margin: 0;\n        font-size: 13px;\n        font-weight: 900;\n        color: #38bdf8;\n        font-family: 'JetBrains Mono', monospace;\n      }\n      .dag-strip {\n        display: flex;\n        align-items: center;\n        justify-content: space-between;\n        padding: 14px;\n        background: radial-gradient(circle at 50% 50%, #13234d 0%, #0b1329 100%);\n        gap: 6px;\n      }\n      .dag-node {\n        flex: 1;\n        background: rgba(15, 28, 63, 0.8);\n        border: 1px solid #38bdf866;\n        border-radius: 6px;\n        padding: 6px 4px;\n        text-align: center;\n      }\n      .dag-node .tag { font-size: 7px; color: #94a3b8; font-weight: 700; }\n      .dag-node .name { font-size: 10px; font-weight: 800; color: #38bdf8; font-family: 'JetBrains Mono', monospace; }\n      .dag-arrow {\n        color: #38bdf8;\n        font-weight: 900;\n        font-size: 12px;\n      }\n      .control-row {\n        display: flex;\n        gap: 6px;\n        padding: 8px 14px;\n        background: #0f1c3f;\n        border-top: 1px solid #38bdf833;\n      }\n      .btn-blue {\n        flex: 1;\n        background: #38bdf822;\n        border: 1px solid #38bdf877;\n        border-radius: 4px;\n        color: #38bdf8;\n        font-size: 10px;\n        font-weight: 700;\n        padding: 6px 8px;\n        cursor: pointer;\n        font-family: 'JetBrains Mono', monospace;\n      }\n      .btn-blue:hover {\n        background: #38bdf8;\n        color: #0b1329;\n      }\n      .log-console {\n        padding: 8px 14px;\n        background: #040814;\n        font-family: 'JetBrains Mono', monospace;\n        font-size: 10px;\n        color: #a7f3d0;\n        max-height: 80px;\n        overflow-y: auto;\n        white-space: pre-wrap;\n      }\n    ";
+    const body = ((self) => `
+      <div class="blueprint-top">
+        <div class="brand-wrap">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#38bdf8" stroke-width="2">
+            <rect x="2" y="2" width="8" height="8" rx="2"/>
+            <rect x="14" y="2" width="8" height="8" rx="2"/>
+            <rect x="8" y="14" width="8" height="8" rx="2"/>
+            <path d="M6 10v4h2"/>
+            <path d="M18 10v4h-2"/>
+          </svg>
+          <h3>[CMD//SMITH]</h3>
         </div>
-        <div class="status-pill">
-          <span class="pulse-dot"></span>
-          <span>${this.busyCmd ? 'BUSY: ' + this.busyCmd.toUpperCase() : this.status}</span>
+        <span style="font-size: 8px; color: #38bdf8; font-weight: 800; border: 1px solid #38bdf8; padding: 2px 6px; border-radius: 4px;">DAG PIPELINE</span>
+      </div>
+      <div class="dag-strip">
+        <div class="dag-node">
+          <div class="tag">STAGE 0</div>
+          <div class="name">ARGPARSE</div>
+        </div>
+        <span class="dag-arrow">➔</span>
+        <div class="dag-node">
+          <div class="tag">STAGE 1</div>
+          <div class="name">TRANSFORM</div>
+        </div>
+        <span class="dag-arrow">➔</span>
+        <div class="dag-node">
+          <div class="tag">STAGE 2</div>
+          <div class="name">DISPATCH</div>
         </div>
       </div>
-
-      <div class="main-deck">
-        <div class="cockpit-row">
-      <span class="ctrl-label">RUNTIME SCOPE:</span>
-      <span class="ctrl-val">Modular Dynamic Dispatcher</span>
-      <span class="ctrl-meta">PIPELINE v2</span>
-    </div>
-
-        <div class="motion-wrap">
-          <svg class="motion-graphic" viewBox="0 0 120 40">
-      <circle cx="15" cy="20" r="5" fill="#a855f7"/>
-      <circle cx="60" cy="20" r="5" fill="#22c55e"/>
-      <circle cx="105" cy="20" r="5" fill="#a855f7"/>
-      <path d="M20 20 L55 20 M65 20 L100 20" stroke="#a855f7" stroke-width="2" stroke-dasharray="3 3"/>
-      <circle cx="38" cy="20" r="2" fill="#22c55e" class="pulse-node"/>
-    </svg>
-        </div>
-
-        <div class="actions-tray">
-          
-            <button class="card-btn" data-subcommand="list" ${this.busyCmd ? 'disabled' : ''}>
-              LIST
-            </button>
-          
-            <button class="card-btn" data-subcommand="status" ${this.busyCmd ? 'disabled' : ''}>
-              STATUS
-            </button>
-          
-            <button class="card-btn" data-subcommand="show" ${this.busyCmd ? 'disabled' : ''}>
-              SHOW
-            </button>
-          
-            <button class="card-btn" data-subcommand="history" ${this.busyCmd ? 'disabled' : ''}>
-              HISTORY
-            </button>
-          
-            <button class="card-btn" data-subcommand="rollback" ${this.busyCmd ? 'disabled' : ''}>
-              ROLLBACK
-            </button>
-          
-            <button class="card-btn" data-subcommand="promote" ${this.busyCmd ? 'disabled' : ''}>
-              PROMOTE
-            </button>
-          
-        </div>
-
-        <div class="terminal-tray">
-          <div class="terminal-header">
-            <span>LIVE TELEMETRY OUTPUT</span>
-            <span>${this.busyCmd ? 'STREAMING...' : 'SYNCED'}</span>
-          </div>
-          <div>${this.output || 'Awaiting command trigger...'}</div>
-        </div>
+      <div class="control-row">
+        <button class="btn-blue" data-cmd="list">INSPECT REGISTRY</button>
+        <button class="btn-blue" data-cmd="status">PIPELINE STATUS</button>
       </div>
-    `;
+      <div class="log-console">${self.output || 'Pipelines initialized in memory.'}</div>
+    `)(this);
+    root.innerHTML = '<style>' + styles + '</style>' + body;
 
-    // Wire action buttons
-    const btns = root.querySelectorAll('.card-btn');
-    btns.forEach(btn => {
-      btn.addEventListener('click', (e) => {
-        const sub = btn.getAttribute('data-subcommand');
-        if (sub) {
-          // If there is an input field for this subcommand, pass its value
-          const input = root.querySelector(`input[data-target-subcommand="${sub}"]`);
-          const args = input && input.value.trim() ? [input.value.trim(), '--json'] : ['--json'];
-          this.execute(sub, args);
-        }
+    
+      root.querySelectorAll('.btn-blue').forEach(btn => {
+        btn.addEventListener('click', () => {
+          this.execute(btn.getAttribute('data-cmd'), []);
+        });
       });
-    });
-
-    const actionBtn = root.querySelector('.card-action-btn');
-    if (actionBtn) {
-      actionBtn.addEventListener('click', () => {
-        const action = actionBtn.getAttribute('data-action');
-        const input = root.querySelector(`input[data-target-subcommand="${action}"]`);
-        const args = input && input.value.trim() ? [input.value.trim(), '--json'] : ['--json'];
-        this.execute(action, args);
-      });
-    }
+    
   }
 }
 

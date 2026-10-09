@@ -7,11 +7,11 @@
   "author": "Total Recall contributors",
   "license": "MIT",
   "branding": {
-    "name": "Pipe Dream",
-    "wordmark": "[PIPE//DREAM]",
-    "color": "#a855f7",
-    "background": "#09090b",
-    "accent": "#22c55e",
+    "name": "CmdSmith",
+    "wordmark": "[CMD//SMITH]",
+    "color": "#38bdf8",
+    "background": "#0b1329",
+    "accent": "#10b981",
     "badge": "CLI Pipelines"
   },
   "secrets": [
