@@ -3,7 +3,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 
-export const MUTATIONS = new Set(['create', 'update', 'remove', 'rollback', 'upgrade', 'promote']);
+export const MUTATIONS = new Set(['create', 'update', 'remove', 'rollback', 'promote']);
 
 export async function compileCommandMutation(args, { projectRoot = process.cwd(), packageRoot = process.env.TR_PACKAGE_ROOT, compile } = {}) {
   if (!compile) {

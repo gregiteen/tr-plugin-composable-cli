@@ -69,11 +69,6 @@
         "effect": "write"
       },
       {
-        "name": "upgrade",
-        "description": "Upgrade a v1 command to v2 format",
-        "effect": "write"
-      },
-      {
         "name": "test",
         "description": "Show the test file for a command",
         "effect": "read"

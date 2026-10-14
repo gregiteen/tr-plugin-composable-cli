@@ -4,7 +4,7 @@
  * Executed via: npx total-recall composable-cli <subcommand>
  *
  * Also serves as the `command` subcommand entry point:
- * total-recall command <create|read|update|remove|list|show|history|rollback|upgrade|test|promote>
+ * total-recall command <create|read|update|remove|list|show|history|rollback|test|promote>
  */
 import path from 'node:path';
 import {
@@ -15,7 +15,6 @@ import {
   commandList,
   safeCommandName,
 } from './src/command.mjs';
-import { wrapV1Command, upgradeCommand, isV1Command, v1Risk, v1Description } from './src/v1-wrapper.mjs';
 import { writeRegistry, readRegistry, listHistory, rollback, snapshotForHistory } from './src/registry.mjs';
 import { detectShadow, getCommandTargets, resolveCommand, shadowWarning } from './src/resolve.mjs';
 import { validateRisk, hasRiskGate } from './src/risk.mjs';
@@ -23,6 +22,7 @@ import { EXIT_CODES } from './src/contract.mjs';
 import fs from 'node:fs';
 import { buildCliLibrary } from './src/library.mjs';
 import { MUTATIONS, compileCommandMutation } from './src/compile.mjs';
+import { deleteCommandDocument } from './src/ssss-documents.mjs';
 
 function resolveCommandsDir() {
   return path.join(process.cwd(), '.agent', 'commands');
@@ -177,10 +177,10 @@ const IMPLEMENTED = {
     const name = args[0];
     const commandsDir = resolveCommandsDir();
     const { dir } = detectScope(args, commandsDir);
-    commandRemove(name, dir);
-    // Remove registry document
     const docPath = path.join(dir, `${name}.md`);
-    try { fs.unlinkSync(docPath); } catch { /* already gone */ }
+    safeCommandName(name);
+    if (fs.existsSync(docPath)) deleteCommandDocument(docPath);
+    commandRemove(name, dir);
     console.log(` Removed command: ${name}`);
   },
 
@@ -263,14 +263,6 @@ const IMPLEMENTED = {
     console.log(` Rolled back '${name}' to v${version}`);
   },
 
-  upgrade: async (args) => {
-    const name = args[0];
-    const commandsDir = resolveCommandsDir();
-    const { dir } = detectScope(args, commandsDir);
-    upgradeCommand({ name, commandsDir: dir });
-    console.log(` Upgraded '${name}' to v2 format`);
-  },
-
   test: async (args) => {
     const name = args[0];
     const json = args.includes('--json');
@@ -340,7 +332,6 @@ export async function run(argv = [], dependencies = {}) {
     total-recall composable-cli show <name> [--global]
     total-recall composable-cli history <name> [--global]
     total-recall composable-cli rollback <name> [--version <n>] [--global]
-    total-recall composable-cli upgrade <name> [--global]
     total-recall composable-cli test <name> [--global]
     total-recall composable-cli promote <name> --plugin <dir>
 

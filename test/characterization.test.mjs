@@ -14,7 +14,6 @@ import {
   generatePluginCommand,
 } from '../src/command.mjs';
 import { wrapCommandExecution, EXIT_CODES, isV2Command } from '../src/contract.mjs';
-import { isV1Command, upgradeCommand, wrapV1Command, v1Risk } from '../src/v1-wrapper.mjs';
 import { hasRiskGate, validateRisk, parseRiskArgs } from '../src/risk.mjs';
 import { writeRegistry, readRegistry, listHistory, snapshotForHistory } from '../src/registry.mjs';
 import { detectShadow, getCommandTargets, shadowWarning } from '../src/resolve.mjs';
@@ -218,35 +217,6 @@ test('parseRiskArgs extracts --yes from args', () => {
   const result2 = parseRiskArgs(['deploy']);
   assert.equal(result2.hasYes, false);
   assert.deepEqual(result2.cleanArgs, ['deploy']);
-});
-
-// === v1 Wrapper Tests ===
-
-test('isV1Command detects v1 (no meta) vs v2 (meta export) files', () => {
-  const v1Path = path.join(commandsDir, 'v1-test.mjs');
-  const v2Path = path.join(commandsDir, 'v2-test.mjs');
-
-  // v1 file (no meta)
-  fs.writeFileSync(v1Path, 'export async function run() { return { ok: true }; }\n');
-  assert.equal(isV1Command(v1Path), true);
-
-  // v2 file (has meta)
-  fs.writeFileSync(v2Path, 'export const meta = { name: "test", risk: "read" };\nexport default async function main() {}\n');
-  // isV2Command check (does the same but in negative)
-  assert.equal(isV2Command(v2Path), true);
-  assert.equal(isV2Command(v1Path), false);
-});
-
-test('v1Risk reads risk from @risk tag', () => {
-  const cmdPath = path.join(commandsDir, 'risk-tag-test.mjs');
-  fs.writeFileSync(cmdPath, '// @risk secret-revoke\nexport async function run() {}\n');
-  assert.equal(v1Risk(cmdPath), 'secret-revoke');
-});
-
-test('v1Risk defaults to write when no tag present', () => {
-  const cmdPath = path.join(commandsDir, 'no-risk-tag.mjs');
-  fs.writeFileSync(cmdPath, 'export async function run() {}\n');
-  assert.equal(v1Risk(cmdPath), 'write');
 });
 
 // === Registry Tests ===

@@ -6,7 +6,7 @@
  *
  * v2 commands (export default function main(args, { tr, json, dryRun, log }))
  * run in-process with an isolated argv and no subprocess overhead.
- * v1 commands and built-ins run as subprocess with --json.
+ * Built-ins run as subprocesses with --json. Custom commands require native metadata.
  *
  * Secrets are passed only through stdin, never on argv.
  * Nested calls inherit dryRun from the parent; a nested risky call
@@ -66,7 +66,9 @@ export async function tr(verb, args = [], options = {}) {
 
   const resolved = resolveVerb(verb);
 
-  // Try in-process for local custom commands that export v2
+  if (resolved.path && !isV2Command(resolved.path)) return { ok: false, exitCode: 1, error: `Command ${verb} requires native metadata; recreate it with composable-cli create` };
+
+  // Execute native custom commands in process
   if (resolved.path && isV2Command(resolved.path)) {
     try {
       const mod = await import(resolved.path);

@@ -10,8 +10,8 @@ import crypto from 'node:crypto';
 import { randomUUID } from 'node:crypto';
 import { EXIT_CODES } from './contract.mjs';
 import { validateRisk } from './risk.mjs';
+import { writeCommandDocument, parseDocument } from './ssss-documents.mjs';
 
-const YAML_ESCAPE = (v) => String(v).replace(/"/g, '\\"');
 
 /**
  * Write the cli_command SSSS document for a command.
@@ -55,18 +55,20 @@ export function writeRegistry(options = {}) {
   validateRisk(risk);
 
   const now = new Date().toISOString();
+  const previous = readRegistry(name, commandsDir);
   const code = fs.readFileSync(cmdFile, 'utf8');
   const sha = crypto.createHash('sha256').update(code).digest('hex');
 
   const doc = {
+    ...previous,
     type: 'cli_command',
-    id: randomUUID(),
+    id: previous?.id || randomUUID(),
     name,
     scope,
     risk,
     version,
     author,
-    created: now,
+    created: previous?.created || now,
     updated: now,
     description,
     background_allowed: background,
@@ -78,26 +80,10 @@ export function writeRegistry(options = {}) {
   if (ownerProject) doc.owner_project = ownerProject;
   if (group) doc.group = group;
 
-  const body = `type: cli_command
-id: ${doc.id}
-name: ${YAML_ESCAPE(name)}
-scope: ${scope}
-owner_project: ${ownerProject || ''}
-group: ${group || ''}
-risk: ${risk}
-version: ${version}
-author: ${YAML_ESCAPE(author)}
-created: ${now}
-updated: ${now}
-description: "${YAML_ESCAPE(description)}"
-background_allowed: ${background}
-code_sha256: ${sha}
-source: ${source}
-`;
-
   const docPath = path.join(commandsDir, `${name}.md`);
   fs.mkdirSync(commandsDir, { recursive: true });
-  fs.writeFileSync(docPath, `---\n${body}---\n\n# Command: ${name}\n\n${description}\n`, 'utf8');
+  const prose = fs.existsSync(docPath) ? parseDocument(fs.readFileSync(docPath, 'utf8')).body : `# Command: ${name}\n\n${description}\n`;
+  writeCommandDocument(docPath, doc, prose);
   return doc;
 }
 
@@ -112,20 +98,7 @@ export function readRegistry(name, commandsDir) {
   const docPath = path.join(commandsDir, `${name}.md`);
   if (!fs.existsSync(docPath)) return null;
   const content = fs.readFileSync(docPath, 'utf8');
-  const m = content.match(/^---\n([\s\S]*?)\n---/);
-  if (!m) return null;
-  const doc = {};
-  for (const line of m[1].split('\n')) {
-    const ci = line.indexOf(':');
-    if (ci < 0) continue;
-    const key = line.slice(0, ci).trim();
-    let val = line.slice(ci + 1).trim();
-    if (val.startsWith('"') && val.endsWith('"')) val = val.slice(1, -1).replace(/\\"/g, '"');
-    if (val === 'true') val = true;
-    else if (val === 'false') val = false;
-    else if (/^\d+$/.test(val)) val = parseInt(val, 10);
-    doc[key] = val;
-  }
+  const doc = parseDocument(content).data;
   // Only return if it's a cli_command
   if (doc.type !== 'cli_command') return null;
   delete doc.description_if_present;
@@ -213,21 +186,7 @@ export function rollback(name, version, commandsDir) {
 
 /** Internal: rewrite a registry doc file with updated fields. */
 function fm(docPath, doc) {
-  const now = doc.updated || new Date().toISOString();
-  fs.writeFileSync(docPath, `---\ntype: cli_command
-id: ${doc.id || ''}
-name: ${YAML_ESCAPE(doc.name || '')}
-scope: ${doc.scope || ''}
-owner_project: ${doc.owner_project || ''}
-group: ${doc.group || ''}
-risk: ${doc.risk || ''}
-version: ${doc.version || 1}
-author: ${YAML_ESCAPE(doc.author || '')}
-created: ${doc.created || now}
-updated: ${now}
-description: "${YAML_ESCAPE(doc.description || '')}"
-background_allowed: ${doc.background_allowed || false}
-code_sha256: ${doc.code_sha256 || ''}
-source: ${doc.source || 'inline'}
----\n\n# Command: ${doc.name || ''}\n\n${doc.description || ''}\n`, 'utf8');
+  const body = parseDocument(fs.readFileSync(docPath, 'utf8')).body;
+  const code = fs.readFileSync(docPath.replace(/\.md$/, '.mjs'), 'utf8');
+  writeCommandDocument(docPath, { ...doc, code_sha256: crypto.createHash('sha256').update(code).digest('hex') }, body);
 }

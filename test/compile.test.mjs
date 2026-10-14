@@ -15,7 +15,7 @@ test('mutations compile project or shared scopes and propagate compiler failure'
   assert.deepEqual(calls, [['/selected/project', false], ['/selected/project', true], ['/selected/project', true]]);
   await assert.rejects(compileCommandMutation([], { compile: async () => ({ ok: false, error: 'permission denied' }) }), /permission denied.*total-recall compile/);
   await assert.rejects(compileCommandMutation([], { packageRoot: null }), /host package context/);
-  assert.deepEqual([...MUTATIONS], ['create', 'update', 'remove', 'rollback', 'upgrade', 'promote']);
+  assert.deepEqual([...MUTATIONS], ['create', 'update', 'remove', 'rollback', 'promote']);
 });
 
 test('real create/update/remove compile after writes; reads and failed writes do not', async t => {
@@ -68,4 +68,17 @@ test('native host compilation refreshes composed library and connected surfaces 
   await invoke(['remove', 'native-example']);
   assert.ok(!library().composedCommands.some(c => c.name === 'native-example'));
   assert.doesNotMatch(fs.readFileSync(path.join(root, 'AGENTS.md'), 'utf8'), /native-example/);
+});
+
+test('untyped custom commands cannot execute through subprocess compatibility', async t => {
+  const { tr: compose } = await import('../src/compose.mjs');
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'native-command-'));
+  const cwd = process.cwd();
+  t.after(() => { process.chdir(cwd); fs.rmSync(root, { recursive: true, force: true }); });
+  process.chdir(root);
+  fs.mkdirSync(path.join(root, '.agent/commands'), { recursive: true });
+  fs.writeFileSync(path.join(root, '.agent/commands/untyped.mjs'), 'throw new Error("must not execute");');
+  const result = await compose('untyped');
+  assert.equal(result.ok, false);
+  assert.match(result.error, /requires native metadata/);
 });

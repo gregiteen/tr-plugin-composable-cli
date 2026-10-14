@@ -12,8 +12,7 @@ See `docs/projects/in-progress/` for the audit, PRD, architecture, development p
 src/
   command.mjs      — Core CRUD for command files (create/read/update/remove/list)
   contract.mjs     — Standard CLI contract: --help, --json envelope, exit codes 0/1/2/3, --background
-  compose.mjs      — tr() composition helper (in-process for v2, subprocess + --json for v1/builtins)
-  v1-wrapper.mjs   — Wraps legacy v1 commands with the standard contract, upgrade v1→v2
+  compose.mjs      — tr() composition helper (in-process for native custom commands, subprocess + --json for built-ins)
   risk.mjs         — Risk classes (read/write/money/dns-cert/production-deploy/secret-revoke), dry-run gate
   registry.mjs     — cli_command SSSS documents, version history, rollback
   resolve.mjs      — Scope search (project→group→global), shadow detection, group membership
@@ -48,7 +47,7 @@ Into a Total Recall brain: `total-recall plugin install <git url of this repo>`.
 node --test test/*.test.mjs
 ```
 
-Existing test files cover: CRUD operations, shadow detection, risk gate, v1→v2 upgrade, registry round-trip, history, composition contract, and scope resolution.
+Existing test files cover: CRUD operations, shadow detection, risk gate, native-only command validation, registry round-trip, history, composition contract, and scope resolution.
 
 ## Readiness reconciliation — 2026-09-30
 
