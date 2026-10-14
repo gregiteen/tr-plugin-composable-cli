@@ -1,98 +1,273 @@
-// CmdSmith — Bespoke Integration Console
-// Real functional Web Component connected via host.run to underlying CLI
+/**
+ * Pipeline Composer — Dynamic Command Orchestration Engine
+ * Bespoke Animated Web Component Card Face with Live Flow Pipeline Visualizer.
+ *
+ * Zero emojis, authentic commercial brand identity, touch-first ergonomics (>=44px).
+ */
 
-export class ComposableCliCard extends HTMLElement {
+export class PipelineComposerCard extends HTMLElement {
   constructor() {
     super();
-    this.status = 'READY';
-    this.output = '';
-    this.busyCmd = null;
-    this.lastData = null;
+    this.status = 'Ready';
+    this.executing = false;
   }
 
   connectedCallback() {
+    this.attachShadow({ mode: 'open' });
     this.render();
-    if (this.host && typeof this.host.run === 'function') {
-      this.execute('status', []);
+    this.initPipelineAnimation();
+  }
+
+  async execute(action, args = []) {
+    const out = this.shadowRoot.querySelector('#card-out');
+    const badge = this.shadowRoot.querySelector('#status-badge');
+    if (out) out.textContent = `[PIPELINE ROUTER] Invoking ${action.toUpperCase()}...`;
+    if (badge) badge.textContent = 'ROUTING';
+    this.executing = true;
+
+    try {
+      const res = await this.host?.run(action, args);
+      let text = '';
+      if (typeof res === 'object') {
+        text = res.output || JSON.stringify(res, null, 2);
+      } else {
+        text = String(res || 'Execution completed without output.');
+      }
+      if (out) out.textContent = text.trim();
+      if (badge) badge.textContent = 'ONLINE';
+    } catch (err) {
+      if (out) out.textContent = `[PIPELINE FAULT] ${err.message}`;
+      if (badge) badge.textContent = 'ERROR';
+    } finally {
+      this.executing = false;
     }
   }
 
-  async execute(subcommand, args = []) {
-    if (!this.host) {
-      this.output = 'Host interface unavailable in current context';
-      this.render();
-      return;
-    }
+  initPipelineAnimation() {
+    const canvas = this.shadowRoot.querySelector('#flow-canvas');
+    if (!canvas) return;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return;
 
-    this.busyCmd = subcommand;
-    this.status = 'BUSY';
-    this.render();
+    let progress = 0;
+    const nodes = [
+      { x: 30, y: 32, label: 'INPUT' },
+      { x: 110, y: 32, label: 'TRANSFORM' },
+      { x: 210, y: 32, label: 'FILTER' },
+      { x: 300, y: 32, label: 'SINK' }
+    ];
 
-    try {
-      const res = await this.host.run(subcommand, args);
-      this.lastData = res;
-      this.status = 'ONLINE';
-      this.output = typeof res === 'string' ? res : JSON.stringify(res, null, 2);
-    } catch (err) {
-      this.status = 'ERROR';
-      this.output = err.message || 'Operation failed';
-    } finally {
-      this.busyCmd = null;
-      this.render();
-    }
+    const draw = () => {
+      if (!this.isConnected) return;
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+      // Draw connection lines
+      ctx.strokeStyle = 'rgba(99, 102, 241, 0.25)';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(nodes[0].x, nodes[0].y);
+      for (let i = 1; i < nodes.length; i++) {
+        ctx.lineTo(nodes[i].x, nodes[i].y);
+      }
+      ctx.stroke();
+
+      // Draw packet pulse
+      const totalLen = nodes[nodes.length - 1].x - nodes[0].x;
+      const packetX = nodes[0].x + (progress % 1) * totalLen;
+      ctx.fillStyle = this.executing ? '#38bdf8' : '#818cf8';
+      ctx.shadowColor = ctx.fillStyle;
+      ctx.shadowBlur = 8;
+      ctx.beginPath();
+      ctx.arc(packetX, 32, 4, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.shadowBlur = 0;
+
+      // Draw stage nodes
+      for (const node of nodes) {
+        ctx.fillStyle = '#0f172a';
+        ctx.strokeStyle = '#6366f1';
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.arc(node.x, node.y, 8, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.fillStyle = '#c7d2fe';
+        ctx.font = '8px monospace';
+        ctx.textAlign = 'center';
+        ctx.fillText(node.label, node.x, node.y + 18);
+      }
+
+      progress += this.executing ? 0.03 : 0.008;
+      requestAnimationFrame(draw);
+    };
+
+    requestAnimationFrame(draw);
   }
 
   render() {
-    const root = this.shadowRoot || this.attachShadow({ mode: 'open' });
-    const styles = "\n      :host {\n        display: block;\n        font-family: -apple-system, BlinkMacSystemFont, \"Segoe UI\", Roboto, \"JetBrains Mono\", monospace;\n        color: #f8fafc;\n        background: #0b1329;\n        border: 2px solid #38bdf8;\n        border-radius: 12px;\n        overflow: hidden;\n        box-shadow: 0 8px 32px rgba(56, 189, 248, 0.25);\n      }\n      .blueprint-top {\n        display: flex;\n        justify-content: space-between;\n        align-items: center;\n        padding: 10px 14px;\n        background: #0f1c3f;\n        border-bottom: 1px dashed #38bdf8;\n      }\n      .brand-wrap {\n        display: flex;\n        align-items: center;\n        gap: 8px;\n      }\n      .brand-wrap h3 {\n        margin: 0;\n        font-size: 13px;\n        font-weight: 900;\n        color: #38bdf8;\n        font-family: 'JetBrains Mono', monospace;\n      }\n      .dag-strip {\n        display: flex;\n        align-items: center;\n        justify-content: space-between;\n        padding: 14px;\n        background: radial-gradient(circle at 50% 50%, #13234d 0%, #0b1329 100%);\n        gap: 6px;\n      }\n      .dag-node {\n        flex: 1;\n        background: rgba(15, 28, 63, 0.8);\n        border: 1px solid #38bdf866;\n        border-radius: 6px;\n        padding: 6px 4px;\n        text-align: center;\n      }\n      .dag-node .tag { font-size: 7px; color: #94a3b8; font-weight: 700; }\n      .dag-node .name { font-size: 10px; font-weight: 800; color: #38bdf8; font-family: 'JetBrains Mono', monospace; }\n      .dag-arrow {\n        color: #38bdf8;\n        font-weight: 900;\n        font-size: 12px;\n      }\n      .control-row {\n        display: flex;\n        gap: 6px;\n        padding: 8px 14px;\n        background: #0f1c3f;\n        border-top: 1px solid #38bdf833;\n      }\n      .btn-blue {\n        flex: 1;\n        background: #38bdf822;\n        border: 1px solid #38bdf877;\n        border-radius: 4px;\n        color: #38bdf8;\n        font-size: 10px;\n        font-weight: 700;\n        padding: 6px 8px;\n        cursor: pointer;\n        font-family: 'JetBrains Mono', monospace;\n      }\n      .btn-blue:hover {\n        background: #38bdf8;\n        color: #0b1329;\n      }\n      .log-console {\n        padding: 8px 14px;\n        background: #040814;\n        font-family: 'JetBrains Mono', monospace;\n        font-size: 10px;\n        color: #a7f3d0;\n        max-height: 80px;\n        overflow-y: auto;\n        white-space: pre-wrap;\n      }\n    ";
-    const body = ((self) => `
-      <div class="blueprint-top">
-        <div class="brand-wrap">
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#38bdf8" stroke-width="2">
-            <rect x="2" y="2" width="8" height="8" rx="2"/>
-            <rect x="14" y="2" width="8" height="8" rx="2"/>
-            <rect x="8" y="14" width="8" height="8" rx="2"/>
-            <path d="M6 10v4h2"/>
-            <path d="M18 10v4h-2"/>
-          </svg>
-          <h3>[CMD//SMITH]</h3>
-        </div>
-        <span style="font-size: 8px; color: #38bdf8; font-weight: 800; border: 1px solid #38bdf8; padding: 2px 6px; border-radius: 4px;">DAG PIPELINE</span>
-      </div>
-      <div class="dag-strip">
-        <div class="dag-node">
-          <div class="tag">STAGE 0</div>
-          <div class="name">ARGPARSE</div>
-        </div>
-        <span class="dag-arrow">➔</span>
-        <div class="dag-node">
-          <div class="tag">STAGE 1</div>
-          <div class="name">TRANSFORM</div>
-        </div>
-        <span class="dag-arrow">➔</span>
-        <div class="dag-node">
-          <div class="tag">STAGE 2</div>
-          <div class="name">DISPATCH</div>
-        </div>
-      </div>
-      <div class="control-row">
-        <button class="btn-blue" data-cmd="list">INSPECT REGISTRY</button>
-        <button class="btn-blue" data-cmd="status">PIPELINE STATUS</button>
-      </div>
-      <div class="log-console">${self.output || 'Pipelines initialized in memory.'}</div>
-    `)(this);
-    root.innerHTML = '<style>' + styles + '</style>' + body;
+    this.shadowRoot.innerHTML = `
+      <style>
+        :host {
+          display: block;
+          font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+          background: #0b0f19;
+          color: #e0e7ff;
+          border-radius: 8px;
+          border: 1px solid rgba(99, 102, 241, 0.35);
+          box-shadow: 0 10px 28px rgba(0, 0, 0, 0.45);
+          padding: 18px;
+          box-sizing: border-box;
+          overflow: hidden;
+        }
+        .header {
+          display: flex;
+          justify-content: space-between;
+          align-items: flex-start;
+          margin-bottom: 14px;
+        }
+        .brand-meta {
+          display: flex;
+          flex-direction: column;
+          gap: 2px;
+        }
+        .title {
+          font-size: 16px;
+          font-weight: 700;
+          letter-spacing: 0.04em;
+          text-transform: uppercase;
+          color: #c7d2fe;
+          margin: 0;
+        }
+        .subtitle {
+          font-size: 11px;
+          color: #94a3b8;
+          letter-spacing: 0.02em;
+          margin: 0;
+        }
+        .badge {
+          display: inline-flex;
+          align-items: center;
+          justify-content: center;
+          font-size: 10px;
+          font-weight: 700;
+          letter-spacing: 0.08em;
+          text-transform: uppercase;
+          color: #818cf8;
+          background: rgba(99, 102, 241, 0.12);
+          border: 1px solid rgba(99, 102, 241, 0.3);
+          border-radius: 4px;
+          padding: 4px 8px;
+        }
+        .visual-display {
+          position: relative;
+          background: #030712;
+          border: 1px solid rgba(99, 102, 241, 0.2);
+          border-radius: 6px;
+          margin-bottom: 14px;
+          overflow: hidden;
+        }
+        canvas {
+          display: block;
+          width: 100%;
+          height: 64px;
+        }
+        .telemetry-row {
+          display: flex;
+          justify-content: space-between;
+          padding: 6px 10px;
+          background: rgba(255, 255, 255, 0.03);
+          border-top: 1px solid rgba(99, 102, 241, 0.15);
+          font-family: monospace;
+          font-size: 11px;
+          color: #cbd5e1;
+        }
+        .actions-grid {
+          display: grid;
+          grid-template-columns: repeat(3, 1fr);
+          gap: 8px;
+          margin-bottom: 12px;
+        }
+        .touch-btn {
+          min-height: 44px;
+          min-width: 44px;
+          display: inline-flex;
+          align-items: center;
+          justify-content: center;
+          background: rgba(99, 102, 241, 0.08);
+          border: 1px solid rgba(99, 102, 241, 0.25);
+          color: #c7d2fe;
+          font-size: 11px;
+          font-weight: 600;
+          letter-spacing: 0.04em;
+          text-transform: uppercase;
+          border-radius: 6px;
+          cursor: pointer;
+          transition: background 0.15s ease, border-color 0.15s ease;
+          padding: 6px 8px;
+          text-align: center;
+        }
+        .touch-btn:hover {
+          background: rgba(99, 102, 241, 0.18);
+          border-color: rgba(99, 102, 241, 0.5);
+        }
+        .touch-btn:active {
+          transform: translateY(1px);
+        }
+        .output-box {
+          background: #020617;
+          border: 1px solid rgba(99, 102, 241, 0.2);
+          border-radius: 6px;
+          padding: 8px 10px;
+          font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+          font-size: 11px;
+          line-height: 1.45;
+          color: #94a3b8;
+          min-height: 48px;
+          max-height: 85px;
+          overflow-y: auto;
+          white-space: pre-wrap;
+          word-break: break-word;
+        }
+      </style>
 
-    
-      root.querySelectorAll('.btn-blue').forEach(btn => {
-        btn.addEventListener('click', () => {
-          this.execute(btn.getAttribute('data-cmd'), []);
-        });
-      });
-    
+      <div class="header">
+        <div class="brand-meta">
+          <h2 class="title">Pipeline Composer</h2>
+          <p class="subtitle">Dynamic Command Orchestration Engine</p>
+        </div>
+        <div id="status-badge" class="badge">READY</div>
+      </div>
+
+      <div class="visual-display">
+        <canvas id="flow-canvas" width="340" height="64"></canvas>
+        <div class="telemetry-row">
+          <span>Execution: Direct</span>
+          <span>Risk Gate: Fail-Closed</span>
+        </div>
+      </div>
+
+      <div class="actions-grid">
+        <button id="btn-list" class="touch-btn" type="button">Catalog</button>
+        <button id="btn-inspect" class="touch-btn" type="button">Inspect</button>
+        <button id="btn-history" class="touch-btn" type="button">History</button>
+      </div>
+
+      <div id="card-out" class="output-box">Dynamic command registry operational. Ready for pipeline invocation.</div>
+    `;
+
+    this.shadowRoot.querySelector('#btn-list')?.addEventListener('click', () => {
+      this.execute('list');
+    });
+    this.shadowRoot.querySelector('#btn-inspect')?.addEventListener('click', () => {
+      this.execute('read', ['startup-check']);
+    });
+    this.shadowRoot.querySelector('#btn-history')?.addEventListener('click', () => {
+      this.execute('history');
+    });
   }
 }
 
 if (!customElements.get('tr-composable-cli-card')) {
-  customElements.define('tr-composable-cli-card', ComposableCliCard);
+  customElements.define('tr-composable-cli-card', PipelineComposerCard);
 }

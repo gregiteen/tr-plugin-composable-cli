@@ -156,7 +156,7 @@ export default async function main(args = [], context = {}) {
     save(g, groups);
     const result = { ok: true, group: g };
     if (asJson) return result;
-    console.log(`✔ group "${name}" ${g.id}`);
+    console.log(` group "${name}" ${g.id}`);
     return result;
   }
 
@@ -198,7 +198,7 @@ export default async function main(args = [], context = {}) {
     save(g, groups);
     if (results.some((r) => !r.ok)) process.exitCode = 1;
     if (asJson) return { ok: !process.exitCode, group: g.id, results };
-    results.forEach((r) => console.log(`${r.ok ? '✔' : '✖'} ${r.ref}${r.error ? ' — ' + r.error : r.note ? ' — ' + r.note : ''}`));
+    results.forEach((r) => console.log(`${r.ok ? '' : ''} ${r.ref}${r.error ? ' — ' + r.error : r.note ? ' — ' + r.note : ''}`));
     return { ok: !process.exitCode, results };
   }
 
@@ -254,7 +254,7 @@ export default async function main(args = [], context = {}) {
     if (parents.length) return die(`"${g.title}" is inside ${parents.map((p) => p.title).join(', ')} — remove it there first`);
     fs.unlinkSync(path.join(DIR, `${g.id}.md`));
     if (asJson) return { ok: true, data: { deleted: g.id } };
-    console.log(`✔ deleted "${g.title}"`);
+    console.log(` deleted "${g.title}"`);
     return { ok: true, data: { deleted: g.id } };
   }
 

@@ -1,18 +1,16 @@
 {
   "$schema": "https://github.com/gregiteen/total-recall/blob/main/metadata.plugin.schema.json",
   "id": "composable-cli",
-  "name": "Pipe Dream",
+  "name": "Composable CLI",
   "version": "0.2.0",
-  "description": "Total Recall composable CLI plugin: create, compose, register, test and safely run custom verbs; every command listed in the instruction surfaces.",
+  "description": "Dynamic agent command composition engine with pipeline registration, versioning, and execution.",
   "author": "Total Recall contributors",
   "license": "MIT",
   "branding": {
     "name": "CmdSmith",
-    "wordmark": "[CMD//SMITH]",
-    "color": "#38bdf8",
-    "background": "#0b1329",
-    "accent": "#10b981",
-    "badge": "CLI Pipelines"
+    "color": "#0891b2",
+    "badge": "Pipeline Forge",
+    "font": "space-grotesk"
   },
   "secrets": [
     {
@@ -27,51 +25,63 @@
     "subcommands": [
       {
         "name": "status",
-        "description": "Show which Composable CLI subcommands are implemented"
+        "description": "Show which Composable CLI subcommands are implemented",
+        "effect": "read"
       },
       {
         "name": "create",
-        "description": "Create a new custom CLI command"
+        "description": "Create a new custom CLI command",
+        "effect": "write"
       },
       {
         "name": "read",
-        "description": "Show the source of a custom command"
+        "description": "Show the source of a custom command",
+        "effect": "read"
       },
       {
         "name": "update",
-        "description": "Update an existing custom command"
+        "description": "Update an existing custom command",
+        "effect": "write"
       },
       {
         "name": "remove",
-        "description": "Delete a custom command"
+        "description": "Delete a custom command",
+        "effect": "destructive"
       },
       {
         "name": "list",
-        "description": "List all custom commands in scope"
+        "description": "List all custom commands in scope",
+        "effect": "read"
       },
       {
         "name": "show",
-        "description": "Show command metadata and source"
+        "description": "Show command metadata and source",
+        "effect": "read"
       },
       {
         "name": "history",
-        "description": "Show version history of a command"
+        "description": "Show version history of a command",
+        "effect": "read"
       },
       {
         "name": "rollback",
-        "description": "Roll back a command to a previous version"
+        "description": "Roll back a command to a previous version",
+        "effect": "write"
       },
       {
         "name": "upgrade",
-        "description": "Upgrade a v1 command to v2 format"
+        "description": "Upgrade a v1 command to v2 format",
+        "effect": "write"
       },
       {
         "name": "test",
-        "description": "Show the test file for a command"
+        "description": "Show the test file for a command",
+        "effect": "read"
       },
       {
         "name": "promote",
-        "description": "Promote a command into a plugin directory"
+        "description": "Promote a command into a plugin directory",
+        "effect": "write"
       }
     ]
   },
@@ -109,41 +119,19 @@
     "quick_actions": [
       {
         "subcommand": "status",
-        "label": "STATUS",
-        "icon": "⚡"
+        "label": "STATUS"
       },
       {
         "subcommand": "create",
-        "label": "CREATE",
-        "icon": "⚙️"
+        "label": "CREATE"
       },
       {
         "subcommand": "read",
-        "label": "READ",
-        "icon": "⚙️"
+        "label": "READ"
       },
       {
         "subcommand": "update",
-        "label": "UPDATE",
-        "icon": "⚙️"
-      }
-    ],
-    "metrics": [
-      {
-        "label": "KBPS",
-        "value": "320"
-      },
-      {
-        "label": "VER",
-        "value": "v0.2.0"
-      },
-      {
-        "label": "CH",
-        "value": "STEREO"
-      },
-      {
-        "label": "STATUS",
-        "value": "ONLINE"
+        "label": "UPDATE"
       }
     ]
   },
@@ -154,7 +142,7 @@
         "kind": "card",
         "tag": "tr-composable-cli-card",
         "module": "ui/card.js",
-        "description": "Composable CLI Card Face"
+        "description": "Pipeline Card Face"
       }
     ]
   },
@@ -179,5 +167,9 @@
       "google-oauth2"
     ],
     "session_verification": true
+  },
+  "status": {
+    "command": "status",
+    "refresh_seconds": 300
   }
 }

@@ -88,7 +88,7 @@ export async function dryRunResult(handler, args, context = {}) {
   if (json) {
     console.log(JSON.stringify({ ok: false, exit_code: EXIT_CODES.ABSTAIN, result: planOutput }));
   } else {
-    console.log(`⚠  ${verb} would make the following changes:`);
+    console.log(`  ${verb} would make the following changes:`);
     console.log(JSON.stringify(planOutput.plan, null, 2));
     console.log(`\nPass --yes to execute.`);
   }

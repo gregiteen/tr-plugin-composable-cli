@@ -102,7 +102,7 @@ const IMPLEMENTED = {
       source: fromPlugin ? 'from-plugin' : configForSkill ? 'config-for-skill' : 'inline',
     });
 
-    console.log(`✔ Created command: ${name} -> ${commandPath} (${scope})`);
+    console.log(` Created command: ${name} -> ${commandPath} (${scope})`);
   },
 
   read: async (args) => {
@@ -152,7 +152,7 @@ const IMPLEMENTED = {
       });
     }
 
-    console.log(`✔ Updated command: ${name}`);
+    console.log(` Updated command: ${name}`);
   },
 
   remove: async (args) => {
@@ -163,7 +163,7 @@ const IMPLEMENTED = {
     // Remove registry document
     const docPath = path.join(dir, `${name}.md`);
     try { fs.unlinkSync(docPath); } catch { /* already gone */ }
-    console.log(`✔ Removed command: ${name}`);
+    console.log(` Removed command: ${name}`);
   },
 
   list: async (args) => {
@@ -242,7 +242,7 @@ const IMPLEMENTED = {
       throw err;
     }
     rollback(name, version, dir);
-    console.log(`✔ Rolled back '${name}' to v${version}`);
+    console.log(` Rolled back '${name}' to v${version}`);
   },
 
   upgrade: async (args) => {
@@ -250,7 +250,7 @@ const IMPLEMENTED = {
     const commandsDir = resolveCommandsDir();
     const { dir } = detectScope(args, commandsDir);
     upgradeCommand({ name, commandsDir: dir });
-    console.log(`✔ Upgraded '${name}' to v2 format`);
+    console.log(` Upgraded '${name}' to v2 format`);
   },
 
   test: async (args) => {
@@ -297,7 +297,7 @@ const IMPLEMENTED = {
       fs.copyFileSync(testPath, path.join(pluginDir, 'commands', `${name}.test.mjs`));
     }
 
-    console.log(`✔ Promoted '${name}' to plugin at ${pluginDir}/commands/`);
+    console.log(` Promoted '${name}' to plugin at ${pluginDir}/commands/`);
   },
 };
 
@@ -306,7 +306,30 @@ export async function run(argv = []) {
   const sub = args[0] || 'status';
   const json = args.includes('--json');
 
-  if (sub === 'status') {
+  if (sub === 'status' || sub === '--help' || sub === '-h' || sub === 'help') {
+    if (sub === '--help' || sub === '-h' || sub === 'help') {
+      console.log(`
+  total-recall composable-cli — Dynamic agent command composition engine
+
+  Usage:
+    total-recall composable-cli status [--json]
+    total-recall composable-cli create <name> "<code>" [--global] [--description "…"] [--risk <class>]
+    total-recall composable-cli read <name> [--global]
+    total-recall composable-cli update <name> "<code>" [--global] [--description "…"] [--risk <class>]
+    total-recall composable-cli remove <name> [--global]
+    total-recall composable-cli list [--global] [--json]
+    total-recall composable-cli show <name> [--global]
+    total-recall composable-cli history <name> [--global]
+    total-recall composable-cli rollback <name> [--version <n>] [--global]
+    total-recall composable-cli upgrade <name> [--global]
+    total-recall composable-cli test <name> [--global]
+    total-recall composable-cli promote <name> --plugin <dir>
+
+  Or use the primary verb:
+    total-recall command <create|read|update|remove|list|…>
+`);
+      return;
+    }
     const status = {
       plugin: 'composable-cli',
       implemented: ['status', ...Object.keys(IMPLEMENTED)],
