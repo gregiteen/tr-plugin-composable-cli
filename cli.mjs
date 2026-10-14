@@ -21,6 +21,8 @@ import { detectShadow, getCommandTargets, resolveCommand, shadowWarning } from '
 import { validateRisk, hasRiskGate } from './src/risk.mjs';
 import { EXIT_CODES } from './src/contract.mjs';
 import fs from 'node:fs';
+import { buildCliLibrary } from './src/library.mjs';
+import { MUTATIONS, compileCommandMutation } from './src/compile.mjs';
 
 function resolveCommandsDir() {
   return path.join(process.cwd(), '.agent', 'commands');
@@ -48,6 +50,22 @@ function detectScope(args, commandsDir) {
 }
 
 const IMPLEMENTED = {
+  library: async (args) => {
+    const catalog = await buildCliLibrary();
+    const index = args.indexOf('--plugin');
+    if (index >= 0) {
+      const id = args[index + 1];
+      if (!id || !catalog.plugins.some(plugin => plugin.id === id)) throw new Error('Selected plugin is not installed');
+      catalog.plugins = catalog.plugins.filter(plugin => plugin.id === id);
+      catalog.commands = catalog.commands.filter(command => command.plugin === id);
+      catalog.composedCommands = [];
+    }
+    if (args.includes('--json')) console.log(JSON.stringify(catalog));
+    else {
+      for (const command of catalog.commands) console.log(`${command.command} [${command.effect || 'undeclared effect'}] — ${command.description}`);
+      for (const command of catalog.composedCommands) console.log(`${command.command} [${command.risk || 'undeclared risk'}] — ${command.description}`);
+    }
+  },
   create: async (args) => {
     const name = args[0];
     const code = args[1];
@@ -301,7 +319,7 @@ const IMPLEMENTED = {
   },
 };
 
-export async function run(argv = []) {
+export async function run(argv = [], dependencies = {}) {
   const args = Array.isArray(argv) ? argv.slice(3) : [];
   const sub = args[0] || 'status';
   const json = args.includes('--json');
@@ -313,6 +331,7 @@ export async function run(argv = []) {
 
   Usage:
     total-recall composable-cli status [--json]
+    total-recall composable-cli library [--plugin <id>] [--json]
     total-recall composable-cli create <name> "<code>" [--global] [--description "…"] [--risk <class>]
     total-recall composable-cli read <name> [--global]
     total-recall composable-cli update <name> "<code>" [--global] [--description "…"] [--risk <class>]
@@ -350,6 +369,7 @@ export async function run(argv = []) {
   if (IMPLEMENTED[sub]) {
     try {
       await IMPLEMENTED[sub](args.slice(1));
+      if (MUTATIONS.has(sub)) await compileCommandMutation(args.slice(1), dependencies);
     } catch (err) {
       console.error(`Error: ${err.message}`);
       process.exitCode = err.exitCode || 1;

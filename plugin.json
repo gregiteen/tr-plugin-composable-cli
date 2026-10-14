@@ -82,6 +82,21 @@
         "name": "promote",
         "description": "Promote a command into a plugin directory",
         "effect": "write"
+      },
+      {
+        "name": "library",
+        "description": "Discover installed plugin operations and scoped composed commands without execution",
+        "effect": "read",
+        "output": "json",
+        "args": [
+          {
+            "name": "plugin",
+            "label": "Plugin ID",
+            "type": "string",
+            "flag": "--plugin",
+            "required": false
+          }
+        ]
       }
     ]
   },
