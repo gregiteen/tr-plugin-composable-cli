@@ -181,5 +181,9 @@
   "status": {
     "command": "status",
     "refresh_seconds": 300
+  },
+  "distribution": {
+    "tier": "official",
+    "license": "open"
   }
 }

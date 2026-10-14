@@ -1,7 +1,6 @@
 {
   "name": "tr-plugin-composable-cli",
   "version": "0.2.0",
-  "private": true,
   "type": "module",
   "description": "Total Recall composable CLI plugin: create, compose, register, test and safely run custom verbs; every command listed in the instruction surfaces.",
   "scripts": {
@@ -16,5 +15,20 @@
   "devDependencies": {
     "total-recall-brain": "3.39.1"
   },
-  "license": "MIT"
+  "license": "MIT",
+  "files": [
+    "cli.mjs",
+    "plugin.json",
+    "README.md",
+    "LICENSE",
+    "examples/",
+    "schemas/",
+    "skills/",
+    "src/",
+    "!src/**/*.spec.mjs",
+    "ui/"
+  ],
+  "publishConfig": {
+    "access": "public"
+  }
 }
