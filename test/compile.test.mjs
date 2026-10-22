@@ -40,7 +40,12 @@ test('real create/update/remove compile after writes; reads and failed writes do
 });
 
 test('native host compilation refreshes composed library and connected surfaces after real mutations', async t => {
-  assert.ok(process.env.TR_PACKAGE_ROOT, 'test requires the sanctioned native host snapshot');
+  const trPackageRoot = process.env.TR_PACKAGE_ROOT || (fs.existsSync(path.resolve(import.meta.dirname, '../../total-recall/bin/total-recall.mjs')) ? path.resolve(import.meta.dirname, '../../total-recall') : null);
+  if (!trPackageRoot) {
+    t.skip('test requires the sanctioned native host snapshot');
+    return;
+  }
+  process.env.TR_PACKAGE_ROOT = trPackageRoot;
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'composed-native-'));
   const cwd = process.cwd(); const exitCode = process.exitCode;
   const previousEnv = { agent: process.env._TR_TEST_AGENT_DIR, secrets: process.env.TR_SECRETS_BRAIN };
