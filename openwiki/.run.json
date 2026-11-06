@@ -1,0 +1,54 @@
+{
+  "schemaVersion": 1,
+  "runId": "47fb6907-c7eb-4160-bbb1-ba8987bea245",
+  "mode": "update",
+  "phase": "planning",
+  "startedAt": "2026-10-31T00:55:14.075Z",
+  "language": "en",
+  "languageChanged": false,
+  "requiredRewritePages": [],
+  "initialPages": [
+    "/openwiki/architecture.md",
+    "/openwiki/ide.md",
+    "/openwiki/memory.md",
+    "/openwiki/README.md",
+    "/openwiki/secrets.md",
+    "/openwiki/skills.md"
+  ],
+  "sourceFingerprint": "sha256:169d138782e85ac2ec2abc812d220a08760419bba38466081b0b1923fab3c265",
+  "targetGitHead": "ace5dac79e98a8bb16cec9a9c21100d7f23a128c",
+  "actor": {
+    "producerActor": "openwiki/0.7.2",
+    "metadataModel": "z-ai/glm-5.2"
+  },
+  "previousLastUpdate": null,
+  "beforeContentSnapshot": "065440535ee6e2f277ffe1fed7f142031c4c796de6b540a63a56d99be04a49f3",
+  "preparedWiki": {
+    "generatedProvenance": [
+      {
+        "page": "/openwiki/README.md",
+        "bodyHash": "8b39ed4143a150b74647c4761d4831c2e117c3d6dc548089d52d458e1cdd8c82"
+      },
+      {
+        "page": "/openwiki/architecture.md",
+        "bodyHash": "cee283aa62f6726e430f91c7c8626356d9993086ec6f52d551c0146ed224013d"
+      },
+      {
+        "page": "/openwiki/ide.md",
+        "bodyHash": "4bcbd0506c9350e9b149ad43ceb26821b645a38b60190dde96b1a46464c7506c"
+      },
+      {
+        "page": "/openwiki/memory.md",
+        "bodyHash": "24036de2f62b10cd71403cc1c88116f0453213023fc6946bb6b11973a7d1733b"
+      },
+      {
+        "page": "/openwiki/secrets.md",
+        "bodyHash": "09834e9c14293cb7538454d53e6f62968d8f55a7132c78cf771789815eff0b63"
+      },
+      {
+        "page": "/openwiki/skills.md",
+        "bodyHash": "373f9646917ae5d728b07274e113b0525679ff039b1b7caaed471c1b42754fe2"
+      }
+    ]
+  }
+}
