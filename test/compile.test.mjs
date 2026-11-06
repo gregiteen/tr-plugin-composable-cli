@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import { spawnSync } from 'node:child_process';
 import { compileCommandMutation, MUTATIONS } from '../src/compile.mjs';
 import { run } from '../cli.mjs';
 
@@ -86,4 +87,75 @@ test('untyped custom commands cannot execute through subprocess compatibility', 
   const result = await compose('untyped');
   assert.equal(result.ok, false);
   assert.match(result.error, /requires native metadata/);
+});
+
+test('test-path is read-only and test reports the actual child outcome as one JSON document', async t => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'composed-tests-'));
+  const cwd = process.cwd();
+  const previous = process.exitCode;
+  const log = console.log;
+  const messages = [];
+  t.after(() => { process.chdir(cwd); process.exitCode = previous; console.log = log; fs.rmSync(root, { recursive: true, force: true }); });
+  process.chdir(root);
+  console.log = message => messages.push(message);
+  fs.mkdirSync('.agent/commands', { recursive: true });
+  const fixture = '.agent/commands/example.test.mjs';
+  fs.writeFileSync(fixture, `import test from 'node:test'; import fs from 'node:fs'; test('actual test', () => fs.writeFileSync('test-ran', 'yes'));`);
+  async function invoke(...args) {
+    messages.length = 0;
+    process.exitCode = 0;
+    await run(['node', 'total-recall', 'composable-cli', ...args, '--json']);
+    assert.equal(messages.length, 1);
+    return JSON.parse(messages[0]);
+  }
+  assert.equal((await invoke('test-path', 'example')).ok, true);
+  assert.equal(fs.existsSync('test-ran'), false);
+  assert.equal((await invoke('test', 'example')).ok, true);
+  assert.equal(fs.readFileSync('test-ran', 'utf8'), 'yes');
+  fs.writeFileSync(fixture, `import test from 'node:test'; test('actual test', () => { throw Error('fixture failure'); });`);
+  const failed = await invoke('test', 'example');
+  assert.equal(failed.ok, false);
+  assert.equal(failed.exitCode, 1);
+  assert.match(failed.stdout, /fixture failure/);
+  assert.equal(process.exitCode, 1);
+  assert.equal((await invoke('test-path', '../example')).ok, false);
+});
+
+test('promote adds a native dispatch declaration and never bypasses a gated command', async t => {
+  const packageRoot = process.env.TR_PACKAGE_ROOT;
+  assert.ok(packageRoot, 'requires the pinned native host');
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'composed-promotion-'));
+  const cwd = process.cwd();
+  const exit = process.exitCode;
+  const log = console.log;
+  const messages = [];
+  t.after(() => { process.chdir(cwd); process.exitCode = exit; console.log = log; fs.rmSync(root, { recursive: true, force: true }); });
+  process.chdir(root);
+  console.log = value => messages.push(value);
+  const target = path.join(root, 'plugin');
+  fs.mkdirSync(target);
+  const manifestFile = path.join(target, 'plugin.json');
+  fs.copyFileSync(new URL('../plugin.json', import.meta.url), manifestFile);
+  async function invoke(...args) {
+    messages.length = 0;
+    process.exitCode = 0;
+    await run(['node', 'total-recall', 'composable-cli', ...args], { packageRoot, compile: async () => ({ ok: true }) });
+  }
+  await invoke('create', 'promoted', 'return { data: args[0] };', '--risk', 'read');
+  await invoke('promote', 'promoted', '--to-plugin', target, '--json');
+  assert.equal(JSON.parse(messages[0]).ok, true, messages[0]);
+  const manifest = JSON.parse(fs.readFileSync(manifestFile));
+  assert.equal(manifest.commands[0].risk, 'read');
+  const dispatched = spawnSync(process.execPath, [path.join(packageRoot, 'src/core/plugin-runner-child.mjs'),
+    path.join(target, manifest.commands[0].handler), 'promoted', 'native-result', '--json'],
+  { encoding: 'utf8', env: { ...process.env, TR_PLUGIN_COMMAND_MODE: 'composable' } });
+  assert.equal(dispatched.status, 0, dispatched.stderr);
+  assert.deepEqual(JSON.parse(dispatched.stdout), { ok: true, exit_code: 0, result: 'native-result' });
+  await invoke('promote', 'promoted', '--to-plugin', target, '--json');
+  assert.equal(JSON.parse(messages[0]).ok, false);
+  await invoke('create', 'gated', 'return 1;', '--risk', 'money');
+  await invoke('promote', 'gated', '--to-plugin', target, '--json');
+  assert.match(JSON.parse(messages[0]).error, /risk gate/);
+  assert.equal(fs.existsSync(path.join(target, 'commands/gated.mjs')), false);
+  assert.deepEqual(JSON.parse(fs.readFileSync(manifestFile)), manifest);
 });

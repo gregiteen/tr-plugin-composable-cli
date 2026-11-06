@@ -1,6 +1,6 @@
 {
   "name": "tr-plugin-composable-cli",
-  "version": "0.2.2",
+  "version": "0.2.4",
   "type": "module",
   "description": "Total Recall composable CLI plugin: create, compose, register, test and safely run custom verbs; every command listed in the instruction surfaces.",
   "scripts": {
@@ -10,10 +10,10 @@
     "validate": "ssss conformance --engine"
   },
   "dependencies": {
-    "@gregiteen/ssss-cli": "0.11.2"
+    "@gregiteen/ssss-cli": "0.14.4"
   },
   "devDependencies": {
-    "total-recall-brain": "3.41.2"
+    "total-recall-brain": "3.42.1"
   },
   "license": "MIT",
   "files": [
@@ -30,5 +30,8 @@
   ],
   "publishConfig": {
     "access": "public"
+  },
+  "overrides": {
+    "@ssss/cli": "npm:@gregiteen/ssss-cli@0.14.4"
   }
 }
