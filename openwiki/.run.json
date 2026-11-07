@@ -15,8 +15,8 @@
     "/openwiki/secrets.md",
     "/openwiki/skills.md"
   ],
-  "sourceFingerprint": "sha256:f6aea44593ddcb749a2d589903c439ed098f6d97a10b7cc8fe76e037ec0ca5b5",
-  "targetGitHead": "5b02cb74164b4a48403511dc3c9d2e24e9e4a329",
+  "sourceFingerprint": "sha256:37b37a610e8873fb6d1a17e0263459a464b75f4d4cf5c6e9c0ef75c2a466a071",
+  "targetGitHead": "fb7a44ea4f2197709ced46a00582a6167ee4ed63",
   "actor": {
     "producerActor": "openwiki/0.7.3",
     "metadataModel": "deepseek/deepseek-chat"
@@ -54,74 +54,15 @@
   "plan": {
     "pages": [
       {
-        "id": "9ad98877-106a-4229-b32c-b924ad753f06",
-        "path": "/openwiki/architecture.md",
-        "title": "System Architecture",
-        "purpose": "Document the high-level architecture and major components of the system",
-        "seedPaths": [
-          "src/command.mjs",
-          "src/compile.mjs",
-          "src/library.mjs",
-          "src/registry.mjs"
-        ],
-        "relatedPages": [
-          "/openwiki/quickstart.md",
-          "/openwiki/workflows.md"
-        ],
-        "instructions": [],
-        "status": "complete",
-        "completedBy": "openwiki/0.7.3"
-      },
-      {
-        "id": "25d2747d-158c-417a-a56b-d11c72de61df",
-        "path": "/openwiki/testing.md",
-        "title": "Testing",
-        "purpose": "Explain the testing approach and strategy",
-        "seedPaths": [
-          "examples/commands/group.mjs",
-          "test/characterization.test.mjs",
-          "test/ssss-conformance.test.mjs"
-        ],
-        "relatedPages": [
-          "/openwiki/concepts.md",
-          "/openwiki/workflows.md"
-        ],
-        "instructions": [],
-        "status": "pending"
-      },
-      {
-        "id": "48227e0e-5e69-4261-8ff7-b2103b5b959f",
-        "path": "/openwiki/workflows.md",
-        "title": "Core Workflows",
-        "purpose": "Describe the main control and data flows through the system",
-        "seedPaths": [
-          "src/compose.mjs",
-          "src/resolve.mjs",
-          "test/compile.test.mjs",
-          "test/library.test.mjs"
-        ],
-        "relatedPages": [
-          "/openwiki/architecture.md",
-          "/openwiki/testing.md"
-        ],
-        "instructions": [],
-        "status": "pending"
-      },
-      {
-        "id": "71ecc46f-8f96-40c8-94c8-ef60e344e4a5",
+        "id": "9fd9ecc7-46d3-428f-b7c1-bf44bc692440",
         "path": "/openwiki/quickstart.md",
-        "title": "Quickstart",
-        "purpose": "Provide an onboarding guide and task-routing map for navigating the rest of the wiki",
+        "title": "Quickstart Guide",
+        "purpose": "Provide a quick introduction and navigation guide for the OpenWiki repository.",
         "seedPaths": [
-          "AGENTS.md",
-          "CLAUDE.md",
           "INSTRUCTIONS.md",
           "README.md"
         ],
-        "relatedPages": [
-          "/openwiki/architecture.md",
-          "/openwiki/workflows.md"
-        ],
+        "relatedPages": [],
         "instructions": [],
         "status": "pending"
       }
