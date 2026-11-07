@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "runId": "47fb6907-c7eb-4160-bbb1-ba8987bea245",
   "mode": "update",
-  "phase": "planning",
+  "phase": "generating",
   "startedAt": "2026-10-31T00:55:14.075Z",
   "language": "en",
   "languageChanged": false,
@@ -15,11 +15,11 @@
     "/openwiki/secrets.md",
     "/openwiki/skills.md"
   ],
-  "sourceFingerprint": "sha256:169d138782e85ac2ec2abc812d220a08760419bba38466081b0b1923fab3c265",
-  "targetGitHead": "ace5dac79e98a8bb16cec9a9c21100d7f23a128c",
+  "sourceFingerprint": "sha256:cd70547cec0f8c779e8d3f9f0f18968e2769c86c42271a3e01b3e161aa06accb",
+  "targetGitHead": "1779d65693ae66977b60b079d80121537a17fc10",
   "actor": {
-    "producerActor": "openwiki/0.7.2",
-    "metadataModel": "z-ai/glm-5.2"
+    "producerActor": "openwiki/0.7.3",
+    "metadataModel": "deepseek/deepseek-chat"
   },
   "previousLastUpdate": null,
   "beforeContentSnapshot": "065440535ee6e2f277ffe1fed7f142031c4c796de6b540a63a56d99be04a49f3",
@@ -50,5 +50,59 @@
         "bodyHash": "373f9646917ae5d728b07274e113b0525679ff039b1b7caaed471c1b42754fe2"
       }
     ]
+  },
+  "plan": {
+    "pages": [
+      {
+        "id": "7a5a8d21-9dd9-4730-baa6-563815907915",
+        "path": "/openwiki/architecture/cli-core.md",
+        "title": "CLI Core Architecture",
+        "purpose": "Document the core components and architecture of the CLI system",
+        "seedPaths": [
+          "src/command.mjs",
+          "src/compose.mjs",
+          "src/contract.mjs"
+        ],
+        "relatedPages": [
+          "/openwiki/commands/create-command.md",
+          "/openwiki/quickstart.md"
+        ],
+        "instructions": [],
+        "status": "skipped"
+      },
+      {
+        "id": "e1d70e03-ebd9-431c-a6b4-f90e526503a5",
+        "path": "/openwiki/commands/create-command.md",
+        "title": "Creating Custom Commands",
+        "purpose": "Guide users through creating custom CLI commands",
+        "seedPaths": [
+          "README.md",
+          "src/command.mjs"
+        ],
+        "relatedPages": [
+          "/openwiki/architecture/cli-core.md",
+          "/openwiki/quickstart.md"
+        ],
+        "instructions": [],
+        "status": "pending"
+      },
+      {
+        "id": "1e95502e-fa9c-453a-9f8e-f3e1d0d20f0e",
+        "path": "/openwiki/quickstart.md",
+        "title": "Quickstart",
+        "purpose": "Guide users through the basics of setting up and using the Total Recall composable CLI plugin",
+        "seedPaths": [
+          "README.md",
+          "package.json"
+        ],
+        "relatedPages": [
+          "/openwiki/architecture/cli-core.md",
+          "/openwiki/commands/create-command.md"
+        ],
+        "instructions": [],
+        "status": "pending"
+      }
+    ],
+    "deletePages": []
   }
 }
