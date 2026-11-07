@@ -15,8 +15,8 @@
     "/openwiki/secrets.md",
     "/openwiki/skills.md"
   ],
-  "sourceFingerprint": "sha256:cd70547cec0f8c779e8d3f9f0f18968e2769c86c42271a3e01b3e161aa06accb",
-  "targetGitHead": "1779d65693ae66977b60b079d80121537a17fc10",
+  "sourceFingerprint": "sha256:f6aea44593ddcb749a2d589903c439ed098f6d97a10b7cc8fe76e037ec0ca5b5",
+  "targetGitHead": "5b02cb74164b4a48403511dc3c9d2e24e9e4a329",
   "actor": {
     "producerActor": "openwiki/0.7.3",
     "metadataModel": "deepseek/deepseek-chat"
@@ -54,50 +54,73 @@
   "plan": {
     "pages": [
       {
-        "id": "7a5a8d21-9dd9-4730-baa6-563815907915",
-        "path": "/openwiki/architecture/cli-core.md",
-        "title": "CLI Core Architecture",
-        "purpose": "Document the core components and architecture of the CLI system",
+        "id": "9ad98877-106a-4229-b32c-b924ad753f06",
+        "path": "/openwiki/architecture.md",
+        "title": "System Architecture",
+        "purpose": "Document the high-level architecture and major components of the system",
         "seedPaths": [
           "src/command.mjs",
-          "src/compose.mjs",
-          "src/contract.mjs"
+          "src/compile.mjs",
+          "src/library.mjs",
+          "src/registry.mjs"
         ],
         "relatedPages": [
-          "/openwiki/commands/create-command.md",
-          "/openwiki/quickstart.md"
+          "/openwiki/quickstart.md",
+          "/openwiki/workflows.md"
         ],
         "instructions": [],
-        "status": "skipped"
+        "status": "complete",
+        "completedBy": "openwiki/0.7.3"
       },
       {
-        "id": "e1d70e03-ebd9-431c-a6b4-f90e526503a5",
-        "path": "/openwiki/commands/create-command.md",
-        "title": "Creating Custom Commands",
-        "purpose": "Guide users through creating custom CLI commands",
+        "id": "25d2747d-158c-417a-a56b-d11c72de61df",
+        "path": "/openwiki/testing.md",
+        "title": "Testing",
+        "purpose": "Explain the testing approach and strategy",
         "seedPaths": [
-          "README.md",
-          "src/command.mjs"
+          "examples/commands/group.mjs",
+          "test/characterization.test.mjs",
+          "test/ssss-conformance.test.mjs"
         ],
         "relatedPages": [
-          "/openwiki/architecture/cli-core.md",
-          "/openwiki/quickstart.md"
+          "/openwiki/concepts.md",
+          "/openwiki/workflows.md"
         ],
         "instructions": [],
         "status": "pending"
       },
       {
-        "id": "1e95502e-fa9c-453a-9f8e-f3e1d0d20f0e",
-        "path": "/openwiki/quickstart.md",
-        "title": "Quickstart",
-        "purpose": "Guide users through the basics of setting up and using the Total Recall composable CLI plugin",
+        "id": "48227e0e-5e69-4261-8ff7-b2103b5b959f",
+        "path": "/openwiki/workflows.md",
+        "title": "Core Workflows",
+        "purpose": "Describe the main control and data flows through the system",
         "seedPaths": [
-          "README.md",
-          "package.json"
+          "src/compose.mjs",
+          "src/resolve.mjs",
+          "test/compile.test.mjs",
+          "test/library.test.mjs"
         ],
         "relatedPages": [
-          "/openwiki/architecture/cli-core.md",
-          "/openwiki/commands/create-command.md"
+          "/openwiki/architecture.md",
+          "/openwiki/testing.md"
+        ],
+        "instructions": [],
+        "status": "pending"
+      },
+      {
+        "id": "71ecc46f-8f96-40c8-94c8-ef60e344e4a5",
+        "path": "/openwiki/quickstart.md",
+        "title": "Quickstart",
+        "purpose": "Provide an onboarding guide and task-routing map for navigating the rest of the wiki",
+        "seedPaths": [
+          "AGENTS.md",
+          "CLAUDE.md",
+          "INSTRUCTIONS.md",
+          "README.md"
+        ],
+        "relatedPages": [
+          "/openwiki/architecture.md",
+          "/openwiki/workflows.md"
         ],
         "instructions": [],
         "status": "pending"
