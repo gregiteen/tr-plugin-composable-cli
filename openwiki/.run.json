@@ -1,9 +1,9 @@
 {
   "schemaVersion": 1,
-  "runId": "47fb6907-c7eb-4160-bbb1-ba8987bea245",
+  "runId": "f8552cbb-62a5-40aa-9ec1-3562f4d3ddcb",
   "mode": "update",
   "phase": "generating",
-  "startedAt": "2026-10-31T00:55:14.075Z",
+  "startedAt": "2026-11-09T21:37:00.248Z",
   "language": "en",
   "languageChanged": false,
   "requiredRewritePages": [],
@@ -11,18 +11,25 @@
     "/openwiki/architecture.md",
     "/openwiki/ide.md",
     "/openwiki/memory.md",
+    "/openwiki/quickstart.md",
     "/openwiki/README.md",
     "/openwiki/secrets.md",
     "/openwiki/skills.md"
   ],
-  "sourceFingerprint": "sha256:37b37a610e8873fb6d1a17e0263459a464b75f4d4cf5c6e9c0ef75c2a466a071",
-  "targetGitHead": "fb7a44ea4f2197709ced46a00582a6167ee4ed63",
+  "sourceFingerprint": "sha256:4edb21c617f9dd35a0a9b0bb1da0a7152944a8d50dfc266219f286ddb0654788",
+  "targetGitHead": "768d83977ec2fae2ca3f2e94c78ce407e869eb74",
   "actor": {
     "producerActor": "openwiki/0.7.3",
     "metadataModel": "deepseek/deepseek-chat"
   },
-  "previousLastUpdate": null,
-  "beforeContentSnapshot": "065440535ee6e2f277ffe1fed7f142031c4c796de6b540a63a56d99be04a49f3",
+  "previousLastUpdate": {
+    "updatedAt": "2026-11-07T22:32:43.992Z",
+    "command": "update",
+    "model": "deepseek/deepseek-chat",
+    "status": "interrupted",
+    "language": "en"
+  },
+  "beforeContentSnapshot": "5a906f7bbec41fe985debf211a2f3519b509553dba07c0bbcc5719cbb20253af",
   "preparedWiki": {
     "generatedProvenance": [
       {
@@ -42,6 +49,14 @@
         "bodyHash": "24036de2f62b10cd71403cc1c88116f0453213023fc6946bb6b11973a7d1733b"
       },
       {
+        "page": "/openwiki/quickstart.md",
+        "bodyHash": "9dd66e61ea6920a55a92c17f2880855bbef6ce9ab672f669619c96411d14ab6c",
+        "generated": {
+          "by": "openwiki/0.7.3",
+          "at": "2026-10-31T00:55:14.075Z"
+        }
+      },
+      {
         "page": "/openwiki/secrets.md",
         "bodyHash": "09834e9c14293cb7538454d53e6f62968d8f55a7132c78cf771789815eff0b63"
       },
@@ -54,15 +69,75 @@
   "plan": {
     "pages": [
       {
-        "id": "9fd9ecc7-46d3-428f-b7c1-bf44bc692440",
-        "path": "/openwiki/quickstart.md",
-        "title": "Quickstart Guide",
-        "purpose": "Provide a quick introduction and navigation guide for the OpenWiki repository.",
+        "id": "06f89e9c-be8b-4ae5-90c8-3f68a1dd8840",
+        "path": "/openwiki/architecture/agent-system.md",
+        "title": "Agent System",
+        "purpose": "Overview of the agent system architecture, including core components and their interactions.",
         "seedPaths": [
-          "INSTRUCTIONS.md",
-          "README.md"
+          "AGENTS.md",
+          "package.json",
+          "src/agent/index.ts"
         ],
-        "relatedPages": [],
+        "relatedPages": [
+          "/openwiki/concepts/skills.md",
+          "/openwiki/quickstart.md",
+          "/openwiki/workflows/cli-usage.md"
+        ],
+        "instructions": [],
+        "status": "complete",
+        "completedBy": "openwiki/0.7.3"
+      },
+      {
+        "id": "084286ca-b713-459d-a4b3-d2a2903a0a39",
+        "path": "/openwiki/concepts/skills.md",
+        "title": "Skills",
+        "purpose": "Explanation of the skills system, including how skills are defined, loaded, and used.",
+        "seedPaths": [
+          "AGENTS.md",
+          "package.json",
+          "skills/"
+        ],
+        "relatedPages": [
+          "/openwiki/architecture/agent-system.md",
+          "/openwiki/quickstart.md",
+          "/openwiki/workflows/cli-usage.md"
+        ],
+        "instructions": [],
+        "status": "skipped"
+      },
+      {
+        "id": "216fb644-b677-412e-8d89-21663f9c437a",
+        "path": "/openwiki/workflows/cli-usage.md",
+        "title": "CLI Usage",
+        "purpose": "Documentation for the command-line interface, including common commands and examples.",
+        "seedPaths": [
+          "README.md",
+          "cli.mjs",
+          "package.json"
+        ],
+        "relatedPages": [
+          "/openwiki/architecture/agent-system.md",
+          "/openwiki/concepts/skills.md",
+          "/openwiki/quickstart.md"
+        ],
+        "instructions": [],
+        "status": "pending"
+      },
+      {
+        "id": "810cdc29-f04d-4db0-89e2-1d3ebab84a26",
+        "path": "/openwiki/quickstart.md",
+        "title": "Quickstart",
+        "purpose": "Guide to navigating the OpenWiki and understanding the repository's structure and key workflows.",
+        "seedPaths": [
+          "README.md",
+          "cli.mjs",
+          "package.json"
+        ],
+        "relatedPages": [
+          "/openwiki/architecture/agent-system.md",
+          "/openwiki/concepts/skills.md",
+          "/openwiki/workflows/cli-usage.md"
+        ],
         "instructions": [],
         "status": "pending"
       }

@@ -1,0 +1,12 @@
+{
+  "startedAt": "2026-11-10T02:31:40.149Z",
+  "completedAt": "2026-11-10T02:32:05.448Z",
+  "sourceCommit": "768d83977ec2fae2ca3f2e94c78ce407e869eb74",
+  "action": "partial",
+  "mode": "update",
+  "exitCode": 1,
+  "signal": null,
+  "error": "",
+  "stdout": "",
+  "stderr": "Could not restore /openwiki/workflows/cli-usage.md: Error deleting '/openwiki/workflows/cli-usage.md': ENOENT: no such file or directory, lstat '/Users/gregoryiteen/github/tr-plugin-composable-cli/openwiki/workflows'\n\nError Diagnostics\nopenRouterDebug: {\n  \"request\": {\n    \"bodyBytes\": 16959,\n    \"messageChars\": 8788,\n    \"messageCount\": 2,\n    \"method\": \"POST\",\n    \"model\": \"deepseek/deepseek-chat\",\n    \"stream\": false,\n    \"toolCount\": 8,\n    \"toolNames\": [\n      \"inspect_claims\",\n      \"submit_page\",\n      \"ls\",\n      \"read_file\",\n      \"write_file\",\n      \"edit_file\",\n      \"glob\",\n      \"grep\"\n    ],\n    \"url\": \"https://openrouter.ai/api/v1/chat/completions\"\n  },\n  \"response\": {\n    \"bodyPreview\": \"{\\\"error\\\":{\\\"message\\\":\\\"Insufficient credits. Add more using https://openrouter.ai/settings/credits\\\",\\\"code\\\":402,\\\"metadata\\\":{\\\"limit_source\\\":\\\"openrouter_credits\\\",\\\"remedy_hint\\\":\\\"Add credits at https://openrouter.ai/settings/credits, or lower max_tokens / prompt size to fit your remaining balance.\\\"}}}\",\n    \"headers\": {\n      \"cf-ray\": \"a581a4797dfee64d-DEN\",\n      \"content-type\": \"application/json\"\n    },\n    \"status\": 402,\n    \"statusText\": \"Payment Required\"\n  }\n}\n"
+}

@@ -2,11 +2,25 @@
   "schemaVersion": 1,
   "pages": {
     "/openwiki/architecture.md": {
-      "pageVersion": "sha256:83baa4331c7e8fafd6f44ae5bc2019862604bb5e3b64bd83113a1a2d908a62e6",
+      "gitHead": "fb7a44ea4f2197709ced46a00582a6167ee4ed63",
+      "sourceFingerprint": "sha256:37b37a610e8873fb6d1a17e0263459a464b75f4d4cf5c6e9c0ef75c2a466a071",
+      "pageVersion": "sha256:52b3d326546ea9bef141408a35dbaa92d6f9efaa21f20817c82fa58a27c94b87",
       "completedBy": "openwiki/0.7.3",
-      "completedRunId": "47fb6907-c7eb-4160-bbb1-ba8987bea245",
-      "gitHead": "5b02cb74164b4a48403511dc3c9d2e24e9e4a329",
-      "sourceFingerprint": "sha256:f6aea44593ddcb749a2d589903c439ed098f6d97a10b7cc8fe76e037ec0ca5b5"
+      "completedRunId": "47fb6907-c7eb-4160-bbb1-ba8987bea245"
+    },
+    "/openwiki/architecture/agent-system.md": {
+      "pageVersion": "sha256:b9ebb919784c001875d8c47266431e7c96a63e475dbaf99cc418f1e816fcad86",
+      "completedBy": "openwiki/0.7.3",
+      "completedRunId": "f8552cbb-62a5-40aa-9ec1-3562f4d3ddcb",
+      "gitHead": "768d83977ec2fae2ca3f2e94c78ce407e869eb74",
+      "sourceFingerprint": "sha256:4edb21c617f9dd35a0a9b0bb1da0a7152944a8d50dfc266219f286ddb0654788"
+    },
+    "/openwiki/quickstart.md": {
+      "gitHead": "fb7a44ea4f2197709ced46a00582a6167ee4ed63",
+      "sourceFingerprint": "sha256:37b37a610e8873fb6d1a17e0263459a464b75f4d4cf5c6e9c0ef75c2a466a071",
+      "pageVersion": "sha256:3fb9cdeb2c72f95156ec965e37243d4c7d53a25737c6935017ecbca25436517b",
+      "completedBy": "openwiki/0.7.3",
+      "completedRunId": "47fb6907-c7eb-4160-bbb1-ba8987bea245"
     }
   }
 }
