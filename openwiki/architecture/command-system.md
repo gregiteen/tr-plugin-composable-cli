@@ -11,7 +11,7 @@ sources:
 generated: { by: "openwiki/0.7.3", at: "2026-11-10T20:01:54.282Z" }
 verified:
   - by: openwiki/0.7.3
-    at: 2026-11-10T23:01:02.489Z
+    at: 2026-11-12T21:41:35.656Z
 ---
 
 The Command System provides the core infrastructure for registering, managing, and executing CLI commands in Total Recall. It handles:

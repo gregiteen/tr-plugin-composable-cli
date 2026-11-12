@@ -1,12 +1,12 @@
 {
-  "startedAt": "2026-11-12T21:31:42.692Z",
-  "completedAt": "2026-11-12T21:34:06.903Z",
-  "sourceCommit": "0368cad875c49cef7bc8caf9412d5f8e599263e3",
-  "action": "partial",
+  "startedAt": "2026-11-12T21:41:33.450Z",
+  "completedAt": "2026-11-12T21:43:41.164Z",
+  "sourceCommit": "7d4fdc1ba1501667464ed9b3338f6f1bc1954609",
+  "action": "refreshed",
   "mode": "update",
   "exitCode": 0,
   "signal": null,
   "error": "",
-  "stdout": "Ingesting from LangSmith…\nLangSmith is not configured for this repository.\nResuming repository wiki planning\nDocumenting page 1 of 5 · /openwiki/architecture.md\nDocumenting page 2 of 5 · /openwiki/concepts/command-system.md\n/openwiki/concepts/command-system.md was restored after its worker exited without submitting. It was skipped for this update and will be reconsidered on the next update.\nDocumenting page 3 of 5 · /openwiki/skills.md\nDocumenting page 4 of 5 · /openwiki/workflows/command-execution.md\nDocumenting page 5 of 5 · /openwiki/quickstart.md\nFinalizing repository wiki\n5 OpenWiki page(s) still carry code-derived frontmatter (openwiki_generated: true) and await enrichment on a later run: ide.md, memory.md, README.md, secrets.md, skills.md\n5 OpenWiki page(s) have no description yet, so their index link shows none: ide.md, memory.md, README.md, secrets.md, skills.md\n",
+  "stdout": "Ingesting from LangSmith…\nLangSmith is not configured for this repository.\nPlanning repository wiki\nDocumenting page 1 of 5 · /openwiki/architecture.md\nDocumenting page 2 of 5 · /openwiki/architecture/command-system.md\nDocumenting page 3 of 5 · /openwiki/concepts/command-system.md\nDocumenting page 4 of 5 · /openwiki/workflows/command-execution.md\nDocumenting page 5 of 5 · /openwiki/quickstart.md\nFinalizing repository wiki\n5 OpenWiki page(s) still carry code-derived frontmatter (openwiki_generated: true) and await enrichment on a later run: ide.md, memory.md, README.md, secrets.md, skills.md\n5 OpenWiki page(s) have no description yet, so their index link shows none: ide.md, memory.md, README.md, secrets.md, skills.md\n",
   "stderr": ""
 }
