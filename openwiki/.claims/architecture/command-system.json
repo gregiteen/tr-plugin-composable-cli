@@ -1,0 +1,82 @@
+{
+  "schemaVersion": 1,
+  "pageVersion": "sha256:a0d62b30a173f04ec6a433bc5232d79d42d4e8b99f3c29cab234e50bf9bcb759",
+  "claims": [
+    {
+      "id": "claim_39063635d0f147c9a47ce0ac7f59cd3b",
+      "statement": "The command system supports three command creation methods: inline code, plugin handlers, and skill configurations.",
+      "evidence": [
+        {
+          "resource": "repo://src/command.mjs",
+          "version": "repo-file-v1:sha256:dd50a4cbf938e7b93dbc555c0dbaec54afb04ba5b91778dc605b6de800f9e915"
+        },
+        {
+          "resource": "repo://src/registry.mjs",
+          "version": "repo-file-v1:sha256:255925263b37e0dfabb83c0985e72b02b416f8739eba94c6e4138d9f9e385b3e"
+        }
+      ]
+    },
+    {
+      "id": "claim_f22f7c2101314339bdd35835cc9e8a2d",
+      "statement": "Every command is validated for name format, path safety, risk level, and execution permissions before creation.",
+      "evidence": [
+        {
+          "resource": "repo://src/command.mjs#L153-L166",
+          "version": "repo-lines-v1:sha256:8d4c507b60140459ae6df6426169b1926b21862ebcc5fb59db9ce7bb1497a9bd:eyJzZWxlY3RlZExpbmVDb3VudCI6MTQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImJkOWQyNmNiZWZiNGM0OTYwMGFmZDQ2Y2JhY2YzMGU1NGVjZjViODkyNDEwNzFkYjM0ZWYyNDViYzkxNjU5Y2EiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjkyZDMzMmZlM2Y4MzIxYTllM2EwZTE2NjYxNGIxNjNhZGQwYzMzYTUzMzUyMGM3MzRkYzQzZDlkOTUyZDAxMzEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6Ijk1Nzc5YTlkZWJjMmM3MjRmMzllZjM4OGE1NWQ4MDRjZjgzZjkzNDIxODhlNDgzZjc3OWJmNjE1NmE4N2RmMjMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjMzNzlmNTUzNjVmMTI3NTI5MDhkMzU4MTM2YzQ4Mjk2N2QwODlhNTFlOTkxNzI1MzUxODI0NDUyMjE4M2Q2MTUifQ"
+        },
+        {
+          "resource": "repo://src/command.mjs#L182-L196",
+          "version": "repo-lines-v1:sha256:345a618bca6dedf8045cbdfb0c3c50349059221044efbe556a0bf929813acda9:eyJzZWxlY3RlZExpbmVDb3VudCI6MTUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjBmZjk3YmM1ZGZiMzE1MWYxOTgzYWIzZDZlZmU4NmI4YTg0NmIwZGZlN2MzNzY2ZTI5NTQ3ZmIzZTFmYzgwY2IiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAwMTMyZmZjNjUwMmQ1OTY4ZjNjZGYyMzk1NTY4MDNiMjZlMDhiNThkNzMwMGJjNGEzNzE0ZWMyMTgxOGU4NWUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjdmYjRlODQ0YzJkZWY3ZjY4OWNjNzZkN2ZmMjExMDFmNjFkYjkxNDNjZTFhYzEwZGRmZDFlYzQxMTc1MWYxNGUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6Ijc4ZjM5YzQ0MmViNGFhNmVkNTgyNjI0YWUzMjgwOTg1MGNlNTBjOGJhMWVhYjc4YzRmYmZjZjI5NTU0MjVmYmYifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_e387dda03ab14df78988d58cdbf977ad",
+      "statement": "Command registration includes metadata like scope, risk level, version, and cryptographic hash of the implementation.",
+      "evidence": [
+        {
+          "resource": "repo://src/registry.mjs#L32-L60",
+          "version": "repo-lines-v1:sha256:5781ef575decd60a837b54e187ecde1550be7f76206a560d687bbf9c295b4746:eyJzZWxlY3RlZExpbmVDb3VudCI6MjksImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijk3MmE0MjkzODJiMmUxNDcxOGUwZTM3YjA1NzBhOGExNzAyOTkxZmNkODQ5OGNkODQwNjBhOGJmNGYwNTAxN2IiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImY1NjVjZGIxZDM1NGE5NzMzNzFhMjk4YjgwNjQ5YjdlZDE4M2EyOWEwZjU5ZGRjYzI3Y2E1OWQ2NGUxMmZiOTYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImVmOTE5OWIxNjJjYjFjOTE4ZTI2NzQ1Zjc3M2FiNWQyZDkyY2QzMDQ0OWM1NjM1OGEzNWI1MjFiMjQxNDY1NGEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjBhODM5MmY2NjZhNGNkYTU0OThmZjJhMWRhMDhkY2IxYTEwM2I2MjAwYTIzMmI2ZDk2YTc5M2M2N2JjZWIxNzEifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_cebc073f727f4ae097afabd50a44262e",
+      "statement": "The system provides built-in version control with version snapshots, history listing, and rollback capabilities.",
+      "evidence": [
+        {
+          "resource": "repo://src/registry.mjs#L148-L186",
+          "version": "repo-lines-v1:sha256:fbe8a4acf45f424db28c36a949c1c16ba3f06a9dce1998aa6c9fada25b61e842:eyJzZWxlY3RlZExpbmVDb3VudCI6MzksImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImVhZjIyY2YwNzMyNTkyYzI0NzE0MWNiZTYxZWZhMTEwMTI2MTJmNWEzMTIyYjlhZjliYmFmNTJmNTcyNGQxOTQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjU5ZjhjYjNiMjkwNzQxZTIyNDZkOGEzMTdjNWYzMzgxM2RkOGQ0NGYxZGZlZGU1OGRhOTNhYjVhYjFmYzA4NGIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImQ2YmMxMTlmMjJkYThmZWIyZWE1NGIxN2I5MDNhNzAwZTcyZGM0NTQ3Zjc3YjJmN2QyYTVhOGEwMmZhOTUzNjQifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_7925b54f1a974123b62e7329d9f05a08",
+      "statement": "Commands follow a standardized execution pattern with support for background execution, JSON output, and error handling.",
+      "evidence": [
+        {
+          "resource": "repo://src/command.mjs#L80-L103",
+          "version": "repo-lines-v1:sha256:b233ef16a968d4a6516de701980722b221e6a59c7122ba88e501b769d2693f0a:eyJzZWxlY3RlZExpbmVDb3VudCI6MjQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjIyNDQzMWIxOGE0M2RiNGIyZWQ3YTRmNmIyYjdjMWRhOTEyMWZhMDQ1YzFkMWJmN2U3ZjJhODJhMzRjN2JlMDQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjE2OWU4NjU4MjM5YjY5MzhhYjJjZDgzNjBmMWRmOGM4MGYyMWYzZTRlOGFmYTJiZjliNmFkN2NiZmMxMWM2NGEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImZlYTVhNWUxMTk4ZTMwZWUyMjViOGI3ODcwOGY1ODNlOTUzYTJjYjQ3YzhiMDg3MGViMmYwM2Y2ODkxYTk4YWYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImYzZGNhZTYyODU3YTA2OGM1NDNhYjM1YWJkZDRlNGFmNGM5ZjA4YWUxYzVhYmIyODU5YTQxMzQ2NzNlM2FiYTcifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_2ab584cc96504634a964e12e93c37e02",
+      "statement": "The command system integrates with core components like resolution, registry, and risk management systems.",
+      "evidence": [
+        {
+          "resource": "repo://src/command.mjs#L10-L13",
+          "version": "repo-lines-v1:sha256:72b5b03f6649223c4a8a3123b5b89cf6bde677d0afbdf8efe378533b5d4bdbc0:eyJzZWxlY3RlZExpbmVDb3VudCI6NCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiOTgxMDU4NWYwNzI4YTBjZDRiYjQxMGJlZGIyYjJiODgyMDlkODdiNDNiZGY1Yjc1YmQ1NDUxNzQxMzFiZTA0YSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMjdlNTc4OGQ1ZDlkNzNkMjRhODFkYmMwYTVhNzRiZmE4MmM5YzNiM2FmOTllNTJhZjc5NmU5MGI0NjhhOGEzZCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMzBhZGU1ZWRjNzFhODg1OWQ4ZWJjNWFkZDhmZjEwNWMyNjJiNmVmYjgxNDg4YTI1YjQ0YjJlYWMxMDU3NmU4OSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNDdjMjg0MGU0YmM4ZDZmMzU5M2QwMzQxMmM3Nzg4NmE5MjkxMmFhM2U4OGVjZDg5NDhiYWNmZWM0ZWM1YjVhZCJ9"
+        },
+        {
+          "resource": "repo://src/registry.mjs#L10-L14",
+          "version": "repo-lines-v1:sha256:444b73c8e3a4e50f04f8d86707d166b3b34998aca30577a461e427b27edba3ee:eyJzZWxlY3RlZExpbmVDb3VudCI6NSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMmY4N2VkZjZkOTIzM2M4MjhhNzlkZGFmMzk1ZjlhZTIzMjc1MjA5ZTRiZmQzYzhhZGVmMWRjZTI0ZjY3OWQ0MyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMDFiYTQ3MTljODBiNmZlOTExYjA5MWE3YzA1MTI0YjY0ZWVlY2U5NjRlMDljMDU4ZWY4Zjk4MDVkYWNhNTQ2YiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNDdiYTY2OWRjYzk3ZmM5ZTdhYTc5NDkwNjk2MTNiOGI5MjhmYjliMzk2ZTVmNDZhN2JjNmQwOGQzZmIyOWI0NCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiM2E5MDhmZTMwNTg4MTFkYjdjMmZhNmZlYWY3OWExYWI4Yjg3MWU0M2Y4YWM2Y2ZhZDgxM2M3NGQzNWE0ZWU1ZSJ9"
+        }
+      ]
+    }
+  ],
+  "verification": {
+    "by": "openwiki/0.7.3",
+    "at": "2026-11-10T23:01:02.489Z"
+  }
+}

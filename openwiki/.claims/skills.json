@@ -1,0 +1,70 @@
+{
+  "schemaVersion": 1,
+  "pageVersion": "sha256:f5952ccc791adf5e4c81910a9a5c0ef3821307ba3eea49f60c8052d788447174",
+  "claims": [
+    {
+      "id": "claim_f8e6137abd54462e94399089e372c66f",
+      "statement": "The skills system is organized into directories under `/skills/` (higher priority) and `/.agent/skills/`, each containing a `SKILL.md` file with detailed instructions and additional resources like scripts, evals, and references.",
+      "evidence": [
+        {
+          "resource": "repo://.agent/skills/cli-agents/SKILL.md",
+          "version": "repo-file-v1:sha256:d46162f5b1995ea85e3ef1f6eff2368fbbc918574ecd80e591c2375dca90e2b7"
+        }
+      ]
+    },
+    {
+      "id": "claim_f9c63024fe804814b1172ca934ccf417",
+      "statement": "Skills follow a progressive disclosure pattern, where users first recognize when a skill applies, then read the full instructions in `SKILL.md`, and finally follow the skill's documented workflows.",
+      "evidence": [
+        {
+          "resource": "repo://.agent/skills/cli-agents/SKILL.md",
+          "version": "repo-file-v1:sha256:d46162f5b1995ea85e3ef1f6eff2368fbbc918574ecd80e591c2375dca90e2b7"
+        }
+      ]
+    },
+    {
+      "id": "claim_90cad64fab4243879df70a1241678d15",
+      "statement": "Skills are self-documenting, with each `SKILL.md` file providing step-by-step workflows, best practices, and examples for using the skill.",
+      "evidence": [
+        {
+          "resource": "repo://.agent/skills/cli-agents/SKILL.md",
+          "version": "repo-file-v1:sha256:d46162f5b1995ea85e3ef1f6eff2368fbbc918574ecd80e591c2375dca90e2b7"
+        }
+      ]
+    },
+    {
+      "id": "claim_cc622100833b4eeabbad4ef613be56c1",
+      "statement": "The skills system provides structured workflows for specialized tasks.",
+      "evidence": [
+        {
+          "resource": "repo://src/library.mjs",
+          "version": "repo-file-v1:sha256:855567d406862226d2f01c326007b0e085bedd84a62d4ddfcc928aa99a2c3533"
+        }
+      ]
+    },
+    {
+      "id": "claim_493245fbb96848a685ff6ea05af4bc74",
+      "statement": "Skills follow a progressive disclosure pattern, where full instructions are read only when needed.",
+      "evidence": [
+        {
+          "resource": "repo://src/registry.mjs",
+          "version": "repo-file-v1:sha256:255925263b37e0dfabb83c0985e72b02b416f8739eba94c6e4138d9f9e385b3e"
+        }
+      ]
+    },
+    {
+      "id": "claim_0d5232b43bd64a02b52fdec4cca1b655",
+      "statement": "Skills can include executable scripts or supporting files, accessed via absolute paths.",
+      "evidence": [
+        {
+          "resource": "repo://src/library.mjs",
+          "version": "repo-file-v1:sha256:855567d406862226d2f01c326007b0e085bedd84a62d4ddfcc928aa99a2c3533"
+        }
+      ]
+    }
+  ],
+  "verification": {
+    "by": "openwiki/0.7.3",
+    "at": "2026-11-10T21:00:42.953Z"
+  }
+}

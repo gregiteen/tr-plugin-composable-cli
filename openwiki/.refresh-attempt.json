@@ -1,12 +1,12 @@
 {
-  "startedAt": "2026-11-10T02:31:40.149Z",
-  "completedAt": "2026-11-10T02:32:05.448Z",
-  "sourceCommit": "768d83977ec2fae2ca3f2e94c78ce407e869eb74",
-  "action": "partial",
+  "startedAt": "2026-11-10T23:01:01.331Z",
+  "completedAt": "2026-11-10T23:04:08.210Z",
+  "sourceCommit": "209cd1f6ef40f3f15239a5c910e948be8cc7eedf",
+  "action": "refreshed",
   "mode": "update",
-  "exitCode": 1,
+  "exitCode": 0,
   "signal": null,
   "error": "",
-  "stdout": "",
-  "stderr": "Could not restore /openwiki/workflows/cli-usage.md: Error deleting '/openwiki/workflows/cli-usage.md': ENOENT: no such file or directory, lstat '/Users/gregoryiteen/github/tr-plugin-composable-cli/openwiki/workflows'\n\nError Diagnostics\nopenRouterDebug: {\n  \"request\": {\n    \"bodyBytes\": 16959,\n    \"messageChars\": 8788,\n    \"messageCount\": 2,\n    \"method\": \"POST\",\n    \"model\": \"deepseek/deepseek-chat\",\n    \"stream\": false,\n    \"toolCount\": 8,\n    \"toolNames\": [\n      \"inspect_claims\",\n      \"submit_page\",\n      \"ls\",\n      \"read_file\",\n      \"write_file\",\n      \"edit_file\",\n      \"glob\",\n      \"grep\"\n    ],\n    \"url\": \"https://openrouter.ai/api/v1/chat/completions\"\n  },\n  \"response\": {\n    \"bodyPreview\": \"{\\\"error\\\":{\\\"message\\\":\\\"Insufficient credits. Add more using https://openrouter.ai/settings/credits\\\",\\\"code\\\":402,\\\"metadata\\\":{\\\"limit_source\\\":\\\"openrouter_credits\\\",\\\"remedy_hint\\\":\\\"Add credits at https://openrouter.ai/settings/credits, or lower max_tokens / prompt size to fit your remaining balance.\\\"}}}\",\n    \"headers\": {\n      \"cf-ray\": \"a581a4797dfee64d-DEN\",\n      \"content-type\": \"application/json\"\n    },\n    \"status\": 402,\n    \"statusText\": \"Payment Required\"\n  }\n}\n"
+  "stdout": "Ingesting from LangSmith…\nLangSmith is not configured for this repository.\nPlanning repository wiki\nDocumenting page 1 of 5 · /openwiki/architecture/command-system.md\nDocumenting page 2 of 5 · /openwiki/concepts/command-system.md\nDocumenting page 3 of 5 · /openwiki/concepts/resolution.md\nDocumenting page 4 of 5 · /openwiki/workflows/command-execution.md\nDocumenting page 5 of 5 · /openwiki/quickstart.md\nFinalizing repository wiki\n5 OpenWiki page(s) still carry code-derived frontmatter (openwiki_generated: true) and await enrichment on a later run: ide.md, memory.md, README.md, secrets.md, skills.md\n5 OpenWiki page(s) have no description yet, so their index link shows none: ide.md, memory.md, README.md, secrets.md, skills.md\n",
+  "stderr": ""
 }

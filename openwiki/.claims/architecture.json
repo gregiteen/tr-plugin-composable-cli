@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:52b3d326546ea9bef141408a35dbaa92d6f9efaa21f20817c82fa58a27c94b87",
+  "pageVersion": "sha256:27d9eefe51f5819abf9412979e09ac12be0f36c9dd8462eb70e01d9117f334c9",
   "claims": [
     {
       "id": "claim_2b7dae3a76bd4726a732ed51f5e0258e",
@@ -61,10 +61,116 @@
           "version": "repo-file-v1:sha256:e3112fb21a273a2009c1b57f18e8ba6ab8d0915cddbc4758ac5a85b16d09db69"
         }
       ]
+    },
+    {
+      "id": "claim_075e6bfd1acb45f7bc6464be80af6a0d",
+      "statement": "The command system is implemented in `/src/command.mjs` and handles parsing, validating, and executing user commands.",
+      "evidence": [
+        {
+          "resource": "repo://src/command.mjs",
+          "version": "repo-file-v1:sha256:dd50a4cbf938e7b93dbc555c0dbaec54afb04ba5b91778dc605b6de800f9e915"
+        }
+      ]
+    },
+    {
+      "id": "claim_2823d5b11358457e98bc57de487686b9",
+      "statement": "The resolution system, implemented in `/src/resolve.mjs`, manages the resolution of references, dependencies, and dynamic elements.",
+      "evidence": [
+        {
+          "resource": "repo://src/resolve.mjs",
+          "version": "repo-file-v1:sha256:493a05eedba23e288641f6a4b99d42f8c79a28ae3cbb4bbec6b0ad7ecf8babdc"
+        }
+      ]
+    },
+    {
+      "id": "claim_502be95b24a5454b846f123ab1946ac6",
+      "statement": "The command and resolution systems interact, with commands often triggering resolution processes and resolution depending on command outputs.",
+      "evidence": [
+        {
+          "resource": "repo://src/command.mjs",
+          "version": "repo-file-v1:sha256:dd50a4cbf938e7b93dbc555c0dbaec54afb04ba5b91778dc605b6de800f9e915"
+        },
+        {
+          "resource": "repo://src/resolve.mjs",
+          "version": "repo-file-v1:sha256:493a05eedba23e288641f6a4b99d42f8c79a28ae3cbb4bbec6b0ad7ecf8babdc"
+        }
+      ]
+    },
+    {
+      "id": "claim_a245e76a97c249a595a48faa46e2601d",
+      "statement": "The command system provides a structured way to create, manage, and execute CLI commands with support for built-in, custom, plugin-based, and skill-based commands.",
+      "evidence": [
+        {
+          "resource": "repo://src/command.mjs",
+          "version": "repo-file-v1:sha256:dd50a4cbf938e7b93dbc555c0dbaec54afb04ba5b91778dc605b6de800f9e915"
+        },
+        {
+          "resource": "repo://src/registry.mjs",
+          "version": "repo-file-v1:sha256:255925263b37e0dfabb83c0985e72b02b416f8739eba94c6e4138d9f9e385b3e"
+        }
+      ]
+    },
+    {
+      "id": "claim_97ac24bad4cb4d2e9c3a5fa2cdf2e3b6",
+      "statement": "Command resolution follows a specific precedence order: built-in commands > project custom commands > group commands > global custom commands > VFS integrations > plugin manifests.",
+      "evidence": [
+        {
+          "resource": "repo://src/resolve.mjs",
+          "version": "repo-file-v1:sha256:493a05eedba23e288641f6a4b99d42f8c79a28ae3cbb4bbec6b0ad7ecf8babdc"
+        }
+      ]
+    },
+    {
+      "id": "claim_0c995ba582104b39b274a326dc18bec5",
+      "statement": "Each command is registered with metadata including scope, risk level, version history, and description in an associated SSSS document.",
+      "evidence": [
+        {
+          "resource": "repo://src/registry.mjs",
+          "version": "repo-file-v1:sha256:255925263b37e0dfabb83c0985e72b02b416f8739eba94c6e4138d9f9e385b3e"
+        }
+      ]
+    },
+    {
+      "id": "claim_ae28b20b2fb74120865e1b7c3ac7a68f",
+      "statement": "The system maintains version history for commands with support for rollback to previous versions through snapshot files stored in .history directories.",
+      "evidence": [
+        {
+          "resource": "repo://src/registry.mjs",
+          "version": "repo-file-v1:sha256:255925263b37e0dfabb83c0985e72b02b416f8739eba94c6e4138d9f9e385b3e"
+        }
+      ]
+    },
+    {
+      "id": "claim_8f58a6b9986e4e7dbb4ebd38d21712ae",
+      "statement": "Command execution supports both synchronous and background modes, with standardized handling of arguments, exit codes, and output formats.",
+      "evidence": [
+        {
+          "resource": "repo://src/command.mjs",
+          "version": "repo-file-v1:sha256:dd50a4cbf938e7b93dbc555c0dbaec54afb04ba5b91778dc605b6de800f9e915"
+        }
+      ]
+    },
+    {
+      "id": "claim_7c4896c7c6e8436486f9e4a3d0394336",
+      "statement": "The architecture is designed with principles of isolation, auditability, safety, and extensibility through plugins and skill configurations.",
+      "evidence": [
+        {
+          "resource": "repo://src/command.mjs",
+          "version": "repo-file-v1:sha256:dd50a4cbf938e7b93dbc555c0dbaec54afb04ba5b91778dc605b6de800f9e915"
+        },
+        {
+          "resource": "repo://src/registry.mjs",
+          "version": "repo-file-v1:sha256:255925263b37e0dfabb83c0985e72b02b416f8739eba94c6e4138d9f9e385b3e"
+        },
+        {
+          "resource": "repo://src/resolve.mjs",
+          "version": "repo-file-v1:sha256:493a05eedba23e288641f6a4b99d42f8c79a28ae3cbb4bbec6b0ad7ecf8babdc"
+        }
+      ]
     }
   ],
   "verification": {
     "by": "openwiki/0.7.3",
-    "at": "2026-10-31T00:55:14.075Z"
+    "at": "2026-11-10T21:31:04.343Z"
   }
 }

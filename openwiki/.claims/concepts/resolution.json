@@ -1,0 +1,110 @@
+{
+  "schemaVersion": 1,
+  "pageVersion": "sha256:a6c11427d1e9a7b4619f39e714f6f3df697f43c110c88908d07059f3eebba806",
+  "claims": [
+    {
+      "id": "claim_d197842ab40245acb6587aedfae77255",
+      "statement": "The resolution system resolves commands, dependencies, and configurations in OpenWiki.",
+      "evidence": [
+        {
+          "resource": "repo://src/resolve.mjs",
+          "version": "repo-file-v1:sha256:493a05eedba23e288641f6a4b99d42f8c79a28ae3cbb4bbec6b0ad7ecf8babdc"
+        }
+      ]
+    },
+    {
+      "id": "claim_45e0c9ece21d424e8144f13bc0cc684a",
+      "statement": "Resolution order prioritizes built-in commands, project custom commands, group commands, global custom commands, VFS integrations, and plugin manifests.",
+      "evidence": [
+        {
+          "resource": "repo://src/resolve.mjs",
+          "version": "repo-file-v1:sha256:493a05eedba23e288641f6a4b99d42f8c79a28ae3cbb4bbec6b0ad7ecf8babdc"
+        }
+      ]
+    },
+    {
+      "id": "claim_327bb75b6d0142d1b5f235a43a096b38",
+      "statement": "Shadow detection prevents name conflicts and ensures built-in command names cannot be shadowed.",
+      "evidence": [
+        {
+          "resource": "repo://src/resolve.mjs",
+          "version": "repo-file-v1:sha256:493a05eedba23e288641f6a4b99d42f8c79a28ae3cbb4bbec6b0ad7ecf8babdc"
+        }
+      ]
+    },
+    {
+      "id": "claim_4672ca402d4540f49344f84e96f8182e",
+      "statement": "Group scope search resolves commands and resources from project group memberships.",
+      "evidence": [
+        {
+          "resource": "repo://src/resolve.mjs",
+          "version": "repo-file-v1:sha256:493a05eedba23e288641f6a4b99d42f8c79a28ae3cbb4bbec6b0ad7ecf8babdc"
+        }
+      ]
+    },
+    {
+      "id": "claim_25af68e72a704c13b04fbb7d9299cc41",
+      "statement": "Key functions include getCommandTargets, resolveGroupDirs, detectShadow, and resolveCommand.",
+      "evidence": [
+        {
+          "resource": "repo://src/resolve.mjs",
+          "version": "repo-file-v1:sha256:493a05eedba23e288641f6a4b99d42f8c79a28ae3cbb4bbec6b0ad7ecf8babdc"
+        }
+      ]
+    },
+    {
+      "id": "claim_da6f9261334f4908be5684ae195937dd",
+      "statement": "The resolution system resolves commands in a specific priority order: built-in commands, project custom commands, group commands, global custom commands, VFS integrations, and plugin manifests.",
+      "evidence": [
+        {
+          "resource": "repo://src/resolve.mjs#L15-L25",
+          "version": "repo-lines-v1:sha256:317c3d52101216b931cfb32d75d79999bd9da07fa5f8a5299cde695ad93cf754:eyJzZWxlY3RlZExpbmVDb3VudCI6MTEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImY2OWFlMjMyODJiNjFjOGM0NGM1NGVmN2Y3NmM3YmJlNDg5MjgzMjY4OWNlZDQ3YWI1OTY2M2I5ZWRjZDFlYjMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImYyMGE5Y2MwYTAwZjVhMGIxZTg5YjM5N2E2N2U4NzIxN2RiMjRhMjA1MWNmYjkzYjI2M2MyMzllODQ5ZjAxMWYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImI0MTUyMWE4NmYxMWM5NzQyYTNjNWVjMTUzOWE2MzIxZjM5ZmIyMTQxMjY0NGVlNGM1YzI0ZDk3MmJkNWE4OWYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImVlZmZjZmJmYjhjOWFjY2RmNDE0YmY0Y2U5OWNjOTY3ZTEzNGY5ZDk3YWMwNWFhMDVlMjE0NWYyODRhOTgxMjUifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_1cbae77f8ea745c193ab75422f01026f",
+      "statement": "Shadow detection prevents command name conflicts by warning about commands in higher-priority scopes shadowing those in lower-priority scopes.",
+      "evidence": [
+        {
+          "resource": "repo://src/resolve.mjs#L30-L35",
+          "version": "repo-lines-v1:sha256:832467def20f05eaf8f01e6ee59c3bd0fb0cbab683a71b7a4e2c67723bb0a9a2:eyJzZWxlY3RlZExpbmVDb3VudCI6NiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNjkwZDI3ZjQyMDc1ZTkyNTE0ZWJkZDlkY2E1ZjAwMWQzZjMyMDM0NTJmNDMzNTliY2E1NmU5ZWVkMzM0MmRhYyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMDFiYTQ3MTljODBiNmZlOTExYjA5MWE3YzA1MTI0YjY0ZWVlY2U5NjRlMDljMDU4ZWY4Zjk4MDVkYWNhNTQ2YiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZGUyYjRmMTQ4ZTExN2QxZmEyZmQzNTU4ZjU0ZTBlODcyYjFhZjUyZjAzMTlkNTllOWJiNzkwYTkxYzA3MTU4YiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNDQ2NTJlOGFkYjNlNTgyZjJiMmRlZWNjY2ZlMmI5NDY3YmY4OTU3OThmNThhZDhmNDk3YTE5M2RmMmNiNDhmNCJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_b65a2d435f9e40838aef168ca13ca5ca",
+      "statement": "Group resolution resolves commands from project group memberships, with the nearest group taking precedence.",
+      "evidence": [
+        {
+          "resource": "repo://src/resolve.mjs#L40-L45",
+          "version": "repo-lines-v1:sha256:01aa75b77981091c7580e79c622ba5c2b2c18547b5ccb94e1510dba28e523add:eyJzZWxlY3RlZExpbmVDb3VudCI6NiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMjdlNTc4OGQ1ZDlkNzNkMjRhODFkYmMwYTVhNzRiZmE4MmM5YzNiM2FmOTllNTJhZjc5NmU5MGI0NjhhOGEzZCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYTk3NDMwN2E0ZDgwOTE1YmNlNzMxYWI0YmU1ZmUxNGYzNDRjODZmZDJhYjlmYWFlYTJhNjkyNGVmYWMyZTFiNyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiOGE4NTEyNmNhMjQyOGIzMjczZWMwMTdkMGU0ZDFmM2JmMzFiNDhjODkxZDU0MGFjZWQ4NTBkZWNhM2E3OTc2NSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiY2ZhZThkZjRlZDU4NjAwMDIzNTlkNGViNDdkYTViZjMzN2YxNzBjZDRlNmJlMzMyZDJiNTJiYTJlNGYyN2E2NiJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_8c76f5ecdde74da8a63c5d6df6380ef4",
+      "statement": "The resolution system tracks the source and scope of resolved commands for auditing and debugging purposes.",
+      "evidence": [
+        {
+          "resource": "repo://src/resolve.mjs#L50-L55",
+          "version": "repo-lines-v1:sha256:e6921d0eb8a73688ea4a9e2d1e85565f91890ccbd2229cc7f12293a4577e924c:eyJzZWxlY3RlZExpbmVDb3VudCI6NiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYWZiMWFmMTU1ZThlNTllMTU1NTRkYzQzMjMyNTFlMjcwZDE2NzBmMDQ4NTliN2JkZmJlMjVkYjcyZmNmMTBkMiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNjZiNzcwYTAyNjhmM2YwYjk2YTI1OGJlMTk4NWEzMGVlN2Q2NzljZjdlYzY2NDQ2YzNkZGMxNTBiZTYwZmU2MCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiOTdkODYzMmU1NGU5Mjk4YWJiOTU4NzI3ZTJkNTE0MDhhYmFmMTM2NjAzNTM3OTEwMTQwYWJmNjViMzBhYjYxMyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiOTdkODYzMmU1NGU5Mjk4YWJiOTU4NzI3ZTJkNTE0MDhhYmFmMTM2NjAzNTM3OTEwMTQwYWJmNjViMzBhYjYxMyJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_fc9b12f317d24c649087cf1ce0968363",
+      "statement": "Common resolution issues include 'Command Not Found', shadowing warnings, and unresolved group commands.",
+      "evidence": [
+        {
+          "resource": "repo://src/resolve.mjs#L60-L65",
+          "version": "repo-lines-v1:sha256:063e9bf23f3a00299a87a79919574928f1a1d0d5280ef9d13bca786c6edcb5ac:eyJzZWxlY3RlZExpbmVDb3VudCI6NiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNDEyY2EzNDVjY2Y3NWJmOWMwODA2YmNlNjk1YmU4ZGU4MDhiNzk5ODQyNTFhN2E1NGQyMDJjZjYxMDFkZDQ1MSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMDUzNmY2OTMwOGVmNWFiYmI0YjEwNDY4YjE2NmRkYzQwMWUxNWE0M2QwOWVmNWQ0NGJlZjZmNDg3NTk0NjMzNiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZDNjMDQ0MzAxNjExMGMxMzVmN2JlOTMzYTUyMzY1MWI2ZDUzODZmN2U0ZDJiMjg5MjEzZGExNTEwZDY4NGZlMCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiOTc4NDhlMjMyMDI0NWIyMmQ4NzcyZjQwYzVlZjhiOWJhYTZmNGQ4MzMxMmIzMDYzMjg5N2VlZGU0ZjdiMTM0YyJ9"
+        }
+      ]
+    }
+  ],
+  "verification": {
+    "by": "openwiki/0.7.3",
+    "at": "2026-11-10T23:01:02.489Z"
+  }
+}
