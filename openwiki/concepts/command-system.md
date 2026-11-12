@@ -9,9 +9,6 @@ sources:
   - id: openwiki-source-f90d4cc4e5fe713bf843ecab
     resource: repo://src/registry.mjs
 generated: { by: "openwiki/0.7.3", at: "2026-11-09T21:37:00.248Z" }
-verified:
-  - by: openwiki/0.7.3
-    at: 2026-11-10T23:01:02.489Z
 ---
 
 ## Command System

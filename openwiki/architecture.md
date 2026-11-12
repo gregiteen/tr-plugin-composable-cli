@@ -5,7 +5,7 @@ description: "High-level overview of the system's architecture, including major 
 tags: [architecture, components, cli]
 verified:
   - by: openwiki/0.7.3
-    at: 2026-11-10T21:31:04.343Z
+    at: 2026-11-12T20:58:43.061Z
 sources:
   - id: openwiki-source-1e89fafbaf0a783647a298fa
     resource: repo://.agent/skills/cli-agents/SKILL.md
