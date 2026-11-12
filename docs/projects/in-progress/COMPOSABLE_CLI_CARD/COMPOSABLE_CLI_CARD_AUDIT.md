@@ -119,3 +119,42 @@ Current Mac mini baseline from a disposable copy of the working source (base `ac
 **CC-B02 (P1)**. `plugin.json` declares the installed CLI and no standalone capability. Scope resolution, verified parent/child effects and compiler refresh need acceptance through normal host and authenticated developer API entry points (Total Recall DEV-API-06). A library list or card inspector proves discovery only.
 
 Reviewed [Node's test runner](https://nodejs.org/api/test.html) and [child process exit/error contract](https://nodejs.org/api/child_process.html) on November 5.
+
+## Native Home and portable SSSS UI chunks — 2026-11-08
+
+Audited worktree `tr-plugin-composable-cli-sssschunks` at `768d839` (clean). Method: full read of `plugin.json`, `package.json`, `cli.mjs`, `src/command.mjs`, `src/registry.mjs`, `src/resolve.mjs`, `src/library.mjs`, `ui/card.js`, `ui/DESIGN.md`, `test/*.test.mjs` and the bundled plugins skill (`.agent/skills/plugins/SKILL.md:45`, UI element contract). This session had file tools only: no shell, so no baseline test run and no web search. The last recorded baseline is 31 passing tests (Action Log, 2026-11-05T23:53Z). The UI element and design-token contract comes from the bundled plugins skill and the google/design.md invariant, not from fresh web documentation; the parent run must confirm it against the installed host schema.
+
+### Verified operation output contract (source of truth for chunk `data` paths)
+
+| Operation | Effect | `--json` success output | Source |
+|---|---|---|---|
+| `status` | read | `{ plugin, implemented[], scope: { project, global } }` | `cli.mjs:403–411` |
+| `library` | read | `{ plugins[], commands[] (command, effect, description, plugin), composedCommands[] (name, scope, description, risk, command), evidence }` | `cli.mjs:69–84`, `src/library.mjs:17–22` |
+| `list` | read | array of `{ name, scope, path, description, risk }` | `cli.mjs:203–210`, `src/command.mjs:294–313` |
+| `show` | read | `{ registry: cli_command doc or null, code }`; registry carries `name, scope, risk, version, author, created, updated, description, background_allowed, code_sha256, source` | `cli.mjs:221–231`, `src/registry.mjs:62–77` |
+| `history` | read | `{ name, versions[] }` (sorted integers) | `cli.mjs:248–255`, `src/registry.mjs:139–146` |
+| `test` | write | `{ ok, name, scope, testFile, exitCode, signal, stdout, stderr, error }` | `cli.mjs:287–298` |
+| `test-path` | read | `{ ok, name, scope, testFile }` | `cli.mjs:282–285` |
+| `promote` | write | `{ ok, name, plugin, handler, risk }` | `cli.mjs:361, 424` |
+| `read` | read | raw source text only; no JSON mode | `cli.mjs:142–147` |
+| `create`, `update`, `remove`, `rollback` | write / destructive | prose confirmation only; with `--json` a failure prints `{ ok: false, error }` | `cli.mjs:139, 189, 200, 279, 426` |
+
+Scope selection for `read/show/history/test/test-path/rollback/remove` is `--global` or `--group <id>`; a group command's id is the parent directory under `~/.agent/commands/groups/` (`src/resolve.mjs:96–97`).
+
+### Findings
+
+| ID | Severity | Finding | Evidence | Disposition |
+|---|---|---|---|---|
+| CC-U01 | P1 | No native Home and no portable chunks: `ui` declares only `card` (kind `card`, outside the skill's `panel/form/list/detail/settings/widget`), no `ui.home`, no `ui.design_tokens`, no root `DESIGN.md`, no `ui/chunks/`. | `plugin.json:148–158` | Fix in this workstream |
+| CC-U02 | P2 | Two brands: manifest `branding` is CmdSmith `#0891b2` / "Pipeline Forge" / Space Grotesk; `ui/DESIGN.md` and the card are "Pipe Dream" `#a855f7`. | `plugin.json:9–14`, `ui/DESIGN.md:5–7` | Home follows the manifest brand; legacy card unchanged |
+| CC-U03 | P2 | Legacy card styles with literal hex values, including `var()` fallbacks, which the UI element contract forbids. | `ui/card.js:126–138, 183` | Home uses frontmatter tokens only; card kept for compatibility |
+| CC-U04 | P1 | Legacy card misreads the real contract: it treats `library.commands` (installed plugin operations, no `name`) as composed commands, calls `read <name> --json` (no JSON mode), shows a never-present `updated_at`, and hardcodes "v0.2.2". | `ui/card.js:45–80, 529, 550` vs table above | Superseded by Home; card left for hosts that still mount it |
+| CC-U05 | P2 | `list` reports `<name>.test.mjs` files as commands named `<name>.test`, because the filter is only `.endsWith('.mjs')`. | `src/command.mjs:298` | Exclude test modules in the shared command enumerator so both Home and the CLI see the same inventory |
+| CC-U06 | P2 | `package.json` `files` does not ship a root `DESIGN.md`. | `package.json:19–30` | Fix in this workstream |
+| CC-U07 | P3 | `status` prose says "v0.2.0"; help shows `rollback --version <n>` but the handler reads a positional version. | `cli.mjs:393, 270, 413` | Recorded; chunks document the real positional form |
+| CC-U08 | P1 | The workspace host rejects leading `--` in element token declarations. CSS uses the prefixed variable and the manifest uses the bare token name. | Host manifest validator and Google DESIGN.md token spec | Correct the manifest and check it against the preview host |
+| CC-U09 | P2 | Legacy card metadata and module remain after the native Home takes over. | `plugin.json` and `ui/card.js` | Remove both in this owner package |
+
+### CC-TEST-RESULT, 2026-11-08
+
+A failed test emits a structured receipt and nonzero exit. The current iframe bridge passes the receipt in `Error.message`, but Home checks only `stdout` and `output`. The result appears as a generic invocation failure. The manifest already declares the required 125-second timeout.

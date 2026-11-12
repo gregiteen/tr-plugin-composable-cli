@@ -76,3 +76,28 @@ All interactive elements maintain 44px minimum touch targets and respond to `pre
 ## Composable CLI backend and runtime acceptance — 2026-11-05
 
 Use the same scoped resolver and operation contract for CLI, authenticated developer API and card. Discovery reads metadata without importing executable command code. Mutations write through validated SSSS state and publish refreshed command inventories only after verified completion. Child effects cannot exceed the parent's grants. Treat history, native registry and executable source as a consistency boundary.
+
+## Native Home and portable SSSS UI chunks — 2026-11-08
+
+```
+plugin.json
+  ui.home = "home"                       ui.design_tokens = "DESIGN.md"
+  ui.elements: home (panel, ui/home.js)   card (legacy, ui/card.js)
+DESIGN.md        YAML frontmatter tokens + component recipes (CmdSmith)
+ui/home.js       <tr-composable-cli-home>, imports nothing, tokens only
+ui/chunks/*.md   one ui-chunk:chunk per manifest operation (13), raw HTML body
+```
+
+**Home data flow.** On connect: `status --json` and `list --json` in parallel. Selecting a command runs `show <name> [scope flag] --json` and `history <name> [scope flag] --json`. The scope flag is derived from the list item: `--global` for `global`, `--group <id>` for `group` (id = parent directory name of `path`), none for `project`. `host.run` results are normalized: an object is used as-is, a string is parsed as JSON, and an object with a string `stdout` is parsed from `stdout`. A result with `ok: false` or a parse failure becomes an explicit error state for that region. With no host, every region reads "Unavailable: no Total Recall host connection."
+
+**Mutations.** `test <name> --json` shows `ok`, `exitCode`, `signal`, `testFile` and the captured `stdout`/`stderr`. `rollback <name> <version> [scope]` takes a version chosen from history. `remove <name> [scope]` arms on first click and runs on the second. After any mutation the Home re-reads `list`, and `show`/`history` for the selection, instead of patching local state.
+
+**Tokens.** Frontmatter groups map to CSS variables as the plugins skill describes: `colors.<n>` → `--color-<n>`, `spacing.<n>` → `--spacing-<n>`, `rounded.<n>` → `--radius-<n>`, `typography.<style>.<prop>` → `--typography-<style>-<prop>` (kebab case), `font-family.<n>` → `--font-family-<n>`. The Home declares the tokens it needs in `ui.elements[].tokens`. Recipes in `components` (`forge-header`, `verb-row`, `risk-badge`, `inspector`, `action-primary`, `action-danger`, `status-line`, `op-sheet`, `field-list`) are applied with `data-design-component`.
+
+**Chunk contract.** Each chunk's `operations` lists one exact manifest subcommand name. `data` entries use `operation:` followed by a JSON Pointer into verified `--json` output; `*` marks every element of an array (for example `list:/*/risk`). Chunks for operations without JSON output omit `data`. `panel: home` appears only where the Home really performs that operation.
+
+The manifest lists names such as `color-background`. Styles use `var(--color-background)` from the compiled design.
+
+`commandList` provides the same inventory to Home, CLI and the agent library. It skips files ending in `.test.mjs`. The manifest registers Home only.
+
+Native Home accepts the existing structured CLI result on both exit paths. The bridge carries structured failure output in the error message and Home parses it before rendering the outcome. Ordinary transport errors still display as errors.
