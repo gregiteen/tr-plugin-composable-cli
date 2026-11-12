@@ -71,8 +71,27 @@ Goal: Verify live visual rendering on dark dashboard and obtain release approval
 
 - [ ] CC-B01. Reconcile test discovery/execution and the JSON contract. Verify promotion dispatch and rollback source/digest consistency after restart.
 - [ ] CC-B02. Test project/group/global precedence, owner permissions, child effects and auto-compiled inventories through installed CLI and developer API. Verify real card operations after this evidence exists.
+- [ ] CC-U05. `list` reports `<name>.test.mjs` as a command named `<name>.test` (`src/command.mjs:298`). Fix with CC-B01 test-discovery work and add coverage.
+
+## Native Home and portable SSSS UI chunks — 2026-11-08
+
+- [x] CC-U-P7. Corrected manifest token names and verified with the workspace host (CC-U08).
+- [x] CC-U-P8. Retired the card and excluded test modules at the source (CC-U05, CC-U09). All 46 owner tests and 21 manifest/Home checks passed. Linked the package into the candidate and confirmed all 13 operations in the block catalog.
+
+- [x] CC-U-P1. Root `DESIGN.md` with CmdSmith frontmatter tokens and recipes
+- [x] CC-U-P2. Native Home `ui/home.js` (`<tr-composable-cli-home>`, kind `panel`)
+- [x] CC-U-P3. 13 hand-written `ui/chunks/<operation>.md`
+- [x] CC-U-P4. Manifest `home` element, `ui.home`, `ui.design_tokens`; package ships `DESIGN.md`
+- [x] CC-U-P5. `test/ui-chunks.test.mjs` written (not yet run, see Action Log)
+- [ ] CC-U-P6. Parent validation: Mac mini `npm test`, installed-host manifest validation, live Home mount
 
 ## Action Log
+
+2026-11-08T23:22Z · Codex · Installed authenticated library returned real plugin operations, composed commands and a fingerprint. List returned seven commands. Catalog contains 13 page blocks for 13/13 operations and 56 bindings. Command execution and writes are outside these verified reads.
+
+2026-11-08T23:29Z · Codex · Audited and planned CC-TEST-RESULT in the five owner files before editing. Current bridge and native test-result parsing disagree about where a failed test's structured output is carried.
+
+2026-11-08T23:34Z · Codex · CC-TEST-RESULT verified. Native Home listed and opened a disposable composed command, ran its genuine failing adjacent Node test through the installed owner and displayed the structured exit and test output. Owner suite 46/46. Catalog remains 13 page blocks, 13/13 operations and 56 bindings.
 
 | Timestamp (UTC) | Agent | Action / files or commands | Result | Evidence |
 | --- | --- | --- | --- | --- |
@@ -87,3 +106,5 @@ Goal: Verify live visual rendering on dark dashboard and obtain release approval
 | 2026-11-05T22:29:09Z | Codex | Audited the current plugin backend and CLI, ran the owner suite on the Mac mini, and updated the five project documents in order | 29 Node tests passed, exit 0. Runtime acceptance remains open. | [Audit](COMPOSABLE_CLI_CARD_AUDIT.md) |
 | 2026-11-05T23:48:21Z | Codex | Separated read-only test location from bounded Node execution. Register promoted inline handlers in a validated manifest with digest verification, explicit duplicate and risk-gate rejection and native child dispatch. | Composable CLI 0.2.4, disposable Mac mini `npm test` exit 0. 31 tests passed. Developer API scope and restart acceptance remain open. | `cli.mjs`, `test/compile.test.mjs` |
 | 2026-11-05T23:53Z | Codex | Reused the host's canonical document parser for group membership in the bundled CLI. | Owner suite again passed 31 tests. The isolated host CLI returned its composed inventory before separate plugin dependency provisioning, with Auth locked. | `src/resolve.mjs`, Total Recall `src/cli/locked-auth-local.spec.mjs` |
+| 2026-11-08T08:12Z | Claude Code | Audited the UI surface and operation output contract, then appended the native Home and SSSS chunk workstream to all five project documents in order. | Findings CC-U01 to CC-U07 recorded. | Audit, PRD, Architecture, Plan sections dated 2026-11-08 |
+| 2026-11-08T08:12Z | Claude Code | Wrote `DESIGN.md`, `ui/home.js`, 13 `ui/chunks/*.md` (one per manifest operation), `test/ui-chunks.test.mjs`; added the `home` element, `ui.home` and `ui.design_tokens` to `plugin.json` and `DESIGN.md` to `package.json` `files`. Legacy `card` element and `ui/card.js` unchanged. | Static check: every `var(--…)` in `ui/home.js` is declared in the element's `tokens`, and no literal colors in Home or chunks. No tests run: the session had file tools only, with no shell. No web research possible either; the token contract comes from the bundled plugins skill. | Worktree `tr-plugin-composable-cli-sssschunks`, uncommitted |

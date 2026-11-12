@@ -40,3 +40,16 @@ This plan implements the complete architectural overhaul of `tr-composable-cli-c
 1. Reproduce locator mixed output and unregistered promotion in a disposable command scope.
 2. Implement the selected test semantics, native state and registration changes. Add coverage for canonical source digest, scope collisions, denied effects and compile failures that leave repairable state.
 3. Verify the clean installed CLI and developer API using the same real disposable commands, then bind and inspect the card.
+
+## Native Home and portable SSSS UI chunks — 2026-11-08
+
+1. **CC-U-P1 Design source.** Author root `DESIGN.md` with CmdSmith frontmatter tokens and component recipes (CC-U02, CC-U03).
+2. **CC-U-P2 Native Home.** Hand-write `ui/home.js` (`<tr-composable-cli-home>`, kind `panel`) per the architecture data flow, mutations and token rules (CC-U01, CC-U04, CC-U05).
+3. **CC-U-P3 Chunks.** Hand-write 13 `ui/chunks/<operation>.md` files, one at a time, from the verified output table (CC-U01, CC-U07).
+4. **CC-U-P4 Manifest and package.** Add the `home` element, `ui.home: "home"`, `ui.design_tokens: "DESIGN.md"`; add `DESIGN.md` to `package.json` `files` (CC-U01, CC-U06). Keep `card`.
+5. **CC-U-P5 Tests.** Add `test/ui-chunks.test.mjs`: chunk frontmatter shape, ids match filenames, operations match manifest names, `data` count and operation prefixes, raw-HTML body without forms, inputs, scripts or fences; Home defines its element once, imports nothing, has no literal colors, and the manifest wiring holds.
+6. **CC-U-P6 Validation (parent).** Run `npm test` on the Mac mini owner checkout, validate the manifest with the installed host schema and `total-recall plugin info composable-cli`, then mount the Home in the host against real commands.
+7. **CC-U-P7 Token declaration repair.** Remove the CSS prefix from the manifest names, update the contract assertion, and run the owner suite with `TR_PACKAGE_ROOT` pointing to the preview host.
+8. **CC-U-P8 Retire card and fix discovery.** Remove card metadata, module and obsolete smoke test. Filter test modules from `commandList`, drop the duplicate Home filter and extend the enumeration test.
+
+9. **CC-TEST-RESULT.** Parse the structured bridge failure receipt, avoid the duplicate startup read and verify with a genuine failing adjacent Node test.

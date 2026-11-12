@@ -45,3 +45,23 @@ The developer or autonomous agent operator needs an interactive console for comm
 **CC-R1.** An advertised test execution must return actual outcomes with one JSON result and meaningful exits. If the operation only locates tests, name and document it as discovery. Promotion succeeds only after the resulting command is registered, discoverable and runnable with declared authority.
 
 **CC-R2.** Prove project/group/global precedence, shadowing and denied effects, then validate create/update/remove/rollback, resulting digest, refreshed surfaces and restart behavior through real host dispatch.
+
+## Native Home and portable SSSS UI chunks — 2026-11-08
+
+Derived from audit findings CC-U01 to CC-U07.
+
+**CC-R3 Native Home.** A native panel element (kind `panel`, not a card) is the plugin's Home and `ui.home` names it by string id. It reads only real CLI output through `this.host.run('<operation>', [..., '--json'])` and parses the actual result. It shows composed commands with scope, risk and description (`list`), the plugin's implemented operations and scope paths (`status`), a selected command's registry record and source (`show`) and version history (`history`). When the host is missing or an operation fails, it shows an explicit "unavailable" status with the error. It never invents data.
+
+**CC-R4 User-triggered mutations only.** The Home runs `test`, `rollback` and `remove` only on an explicit click. `remove` needs a second confirming click. Nothing mutates on load or refresh. `create`, `update` and `promote` stay CLI operations because they take source code or a destination path.
+
+**CC-R5 Portable chunks.** Every declared operation has one hand-written `ui/chunks/<id>.md` with the exact `ui-chunk:chunk` frontmatter (`type, plugin, id, title, description, timestamp: '2026-11-08T08:12:00Z', intents, surfaces: [page], operations`, optional `data` limited to 24 verified `operation:/path` strings, optional `panel`). The body is raw HTML that starts with `<`, with no fenced code. It runs in a scriptless iframe, so it contains no forms, controls or data-binding attributes. It describes the operation and its real fields; the functional UI lives in the Home panel.
+
+**CC-R6 One design source.** Root `DESIGN.md` carries google/design.md-style YAML frontmatter tokens for the CmdSmith brand. `ui.design_tokens` is exactly `DESIGN.md`. Home and chunks use those tokens as CSS variables only, with no literal colors, and mark named recipes with `data-design-component`. The package ships `DESIGN.md` and `ui/`.
+
+**CC-R7 Host surfaces.** The plugin exposes Home and portable blocks. Shared session verification stays with the bundled Auth owner.
+
+**CC-R8 Host validation.** Declare bare token names in the manifest and use their CSS variable equivalents in the Home. The workspace host must accept the manifest and all 13 chunks.
+
+**CC-R9 Command inventory.** Keep adjacent test modules out of command discovery and retain explicit test execution.
+
+**CC-R10 Test outcome.** Render the real selected command's failed test receipt, including exit status and test output, through the current native bridge.

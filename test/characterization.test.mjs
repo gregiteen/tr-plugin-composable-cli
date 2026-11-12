@@ -104,7 +104,7 @@ test('commandUpdate modifies code and preserves metadata tags', () => {
   assert.ok(content.includes('console.log("v2");'));
 });
 
-test('commandList enumerates commands across scopes', () => {
+test('commandList enumerates commands and skips their test files', () => {
   commandCreate({
     name: 'list-item-1',
     code: 'return 1;',
@@ -120,6 +120,7 @@ test('commandList enumerates commands across scopes', () => {
     commandsDir,
   });
 
+  fs.writeFileSync(path.join(commandsDir, 'list-item-1.test.mjs'), 'export {};');
   const items = commandList([{ scope: 'project', dir: commandsDir }]);
   assert.equal(items.length, 2);
   assert.equal(items[0].name, 'list-item-1');

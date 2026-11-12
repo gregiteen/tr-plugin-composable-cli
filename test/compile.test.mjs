@@ -68,7 +68,9 @@ test('native host compilation refreshes composed library and connected surfaces 
   await invoke(['create', 'native-example', 'return 1;', '--description', 'First description']);
   assert.equal(process.exitCode, exitCode);
   assert.ok(library().composedCommands.some(c => c.name === 'native-example'));
-  for (const file of ['AGENTS.md', 'CLAUDE.md', 'INSTRUCTIONS.md', '.agents/rules/AGENTS.md']) assert.match(fs.readFileSync(path.join(root, file), 'utf8'), /native-example/);
+  // Core compiles instructions on demand (ODC): surfaces point at the library instead of listing
+  // commands, so the mutation must rebuild every connected surface and the library must name it.
+  for (const file of ['AGENTS.md', 'CLAUDE.md', 'INSTRUCTIONS.md', '.agents/rules/AGENTS.md']) assert.match(fs.readFileSync(path.join(root, file), 'utf8'), /BEGIN INJECTED ACTIVE DIRECTIVES/);
   await invoke(['update', 'native-example', 'return 2;', '--description', 'Updated description']);
   assert.match(library().composedCommands.find(c => c.name === 'native-example').description, /Updated description/);
   await invoke(['remove', 'native-example']);
