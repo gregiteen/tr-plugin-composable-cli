@@ -1,0 +1,98 @@
+{
+  "schemaVersion": 1,
+  "pageVersion": "sha256:feaf14fb814b3571cf806aca09ad856bb56fd0da3baff2bbfc2c3d215d84d657",
+  "claims": [
+    {
+      "id": "claim_dd714c386fd644e19d781bb00c5a5d50",
+      "statement": "The command system enforces a naming convention where command names must be lowercase kebab-case (1–64 characters).",
+      "evidence": [
+        {
+          "resource": "repo://src/command.mjs#L5-L10",
+          "version": "repo-lines-v1:sha256:66e485b269114cd1b3a2b74ea6e3f6775500d5aa402999db3e9a3fe87d26fb24:eyJzZWxlY3RlZExpbmVDb3VudCI6NiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNmJkNGNjN2YyMTE1Y2E0YWIzOWZjZmQ2OGNhM2E1MjlkZmNjNTViYzc4MTE3N2U5OTE4OWU5MzY4YjIwNTdkZCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiOTgxMDU4NWYwNzI4YTBjZDRiYjQxMGJlZGIyYjJiODgyMDlkODdiNDNiZGY1Yjc1YmQ1NDUxNzQxMzFiZTA0YSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiOTU3YmNjODRhYWYyNjY1NTE4NGFjM2JjYWJjNGM0MzIyM2QzMzg4MmU4ZTc2ZjM0ZmRhOGJiYjdmYzdmMGFmNiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiOTg3ZTg2ZjBiZWRjMGIzZmNlYTJiMDcxOGM5MzcwNDJkYTE5NGEwNWY2OTk5ZTgxZDFlYjdlY2Y2ODhkMmU5ZCJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_ecb43479f27a4bc7ab08402dcead0bdd",
+      "statement": "Each command is associated with an `.mjs` file for its logic and an `.md` file for metadata and history.",
+      "evidence": [
+        {
+          "resource": "repo://src/registry.mjs#L1-L7",
+          "version": "repo-lines-v1:sha256:4e0c3dcb081de98d62801234672dca52196d09a6cb23b08eff6a9e155ceaaac7:eyJzZWxlY3RlZExpbmVDb3VudCI6NywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZWFmMjJjZjA3MzI1OTJjMjQ3MTQxY2JlNjFlZmExMTAxMjYxMmY1YTMxMjJiOWFmOWJiYWY1MmY1NzI0ZDE5NCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYTFhMzdlZDgwM2ZjMjM1OTE4MjgyOTk1ZjYzMjZjZWYyZjY2NTBkYjc0MmE3N2FkODM5OTNmYTUwOWE3MDFhOCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjAsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZTNiMGM0NDI5OGZjMWMxNDlhZmJmNGM4OTk2ZmI5MjQyN2FlNDFlNDY0OWI5MzRjYTQ5NTk5MWI3ODUyYjg1NSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiOTY5ZTBhMmMwMTFmMmY4YzBlNWMwNmZkYWU1YzIyNjIwYjc5ODUzYTRmN2I3ZTc1OTkyNjZkNTQxZmFiMDFjMCJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_c194ce069dd14235a7e0b58a7ca75a60",
+      "statement": "Commands can be built-in, custom, plugin-based, or skill-based.",
+      "evidence": [
+        {
+          "resource": "repo://src/command.mjs#L100-L120",
+          "version": "repo-lines-v1:sha256:7d5845ede885f416b458fab6f4ff0445fdf89d51051d441ab1a805acd042b028:eyJzZWxlY3RlZExpbmVDb3VudCI6MjEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjU1NGUxYzZiZTE4MGVjYzU3OGM4YjAwMjkxMmVmMWEyZjY4N2VlYjU5NjRlNjcwYmU3ODdhNGQ0NmRiYWY2ZGYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImI2OWM1OTU1ODA1OGQ1MDljOTM4MjUzMzcyMzk2ZDhkMmM0Zjk5OTNhYjA0NzRkZDE2YWViOGFhNTc2N2JiZTQiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImY0ZGQ4OGQ0OGUzOGEwZTQ4OGJjNWIzZjc0MWU0ZDZiY2NhMzIxMmFjOTA2NzllM2I4MWNkN2FlM2EzYTNlMjYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjVkOTM0Y2JhYjMwMmViNjhmNTdmNWNkZmJhMTEyM2U1YmE3MWM2MWE2OTM0NzczNDA1ZjdmZGQzZGM2NzE3ZTEifQ"
+        },
+        {
+          "resource": "repo://src/command.mjs#L15-L40",
+          "version": "repo-lines-v1:sha256:8109c27978164663a426187d32a86ea5f02e8ff16ef51adb268dcfb42636d8bb:eyJzZWxlY3RlZExpbmVDb3VudCI6MjYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjVlZDJlMjY0OWFkMjUwYmJiZGMyMDY2YjU3ZDg5MzA3N2U0ZjY5ZTU2YjFjMzU5ZGIxNmRhOWJhYTJjZGNkNmYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjMzZjYzOTQ2MmQwMjQ4MDI0NTRlODk4ZjNmYjhlMDk5OGQ4NjM3N2ViNzA5OThkM2QxNjNjNTcxMDU5ZGNiYTkiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjQ0MmQ1YTY1YjdkZTI1ZTMwZGMzZWFjNjJjZTM0ZWYyZmE3ZGFmNTc0YzMzMmE1M2QzZGZiYjI5MjY4NTkxYTMifQ"
+        },
+        {
+          "resource": "repo://src/command.mjs#L50-L60",
+          "version": "repo-lines-v1:sha256:59874aeae2b535ff721c479bb696ecc5466efbac3667cd53a9366aa3634a7003:eyJzZWxlY3RlZExpbmVDb3VudCI6MTEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjFmOWRiYzdmMmYyNGI1Mjg0MzU3Zjk4NjMwNmZlZjA0MTdjYzZmODFhODNhMDJiZjgxNTBmNzExMmY4ODNiMDkiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjZiNTA5YzEzN2U0OTI1ZGE5OTc5MmIwZWIyNTdhMTVlN2M3NDc2NDcxNzZkOWIxZjUwYWQzMjA5NmU1Mjc1YzIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImNiMjJkZTYzYjkxNTczNjQ2MzdiMTY1YzM2NDk3NWMyM2Y1OTQzOWM5ZThiMGE0YzZiN2JmNDM0YWIxNjY4MDIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjY0NTkzNTI5OWZmZDZjZmJiYWQ1MmRmMDk5N2FhZDc5OTZiZGM4MjJjNmZkZDQ5MjRhMDI4NDQ2N2UwN2RkY2UifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_133bbb454cd84791be23054e3f9ee2fd",
+      "statement": "The system supports background execution of commands via the `--background` flag.",
+      "evidence": [
+        {
+          "resource": "repo://src/command.mjs#L50-L60",
+          "version": "repo-lines-v1:sha256:59874aeae2b535ff721c479bb696ecc5466efbac3667cd53a9366aa3634a7003:eyJzZWxlY3RlZExpbmVDb3VudCI6MTEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjFmOWRiYzdmMmYyNGI1Mjg0MzU3Zjk4NjMwNmZlZjA0MTdjYzZmODFhODNhMDJiZjgxNTBmNzExMmY4ODNiMDkiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjZiNTA5YzEzN2U0OTI1ZGE5OTc5MmIwZWIyNTdhMTVlN2M3NDc2NDcxNzZkOWIxZjUwYWQzMjA5NmU1Mjc1YzIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImNiMjJkZTYzYjkxNTczNjQ2MzdiMTY1YzM2NDk3NWMyM2Y1OTQzOWM5ZThiMGE0YzZiN2JmNDM0YWIxNjY4MDIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjY0NTkzNTI5OWZmZDZjZmJiYWQ1MmRmMDk5N2FhZDc5OTZiZGM4MjJjNmZkZDQ5MjRhMDI4NDQ2N2UwN2RkY2UifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_72b3327571874f0197fac017ccc73a9f",
+      "statement": "JSON output is supported for commands via the `--json` flag.",
+      "evidence": [
+        {
+          "resource": "repo://src/command.mjs#L50-L60",
+          "version": "repo-lines-v1:sha256:59874aeae2b535ff721c479bb696ecc5466efbac3667cd53a9366aa3634a7003:eyJzZWxlY3RlZExpbmVDb3VudCI6MTEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjFmOWRiYzdmMmYyNGI1Mjg0MzU3Zjk4NjMwNmZlZjA0MTdjYzZmODFhODNhMDJiZjgxNTBmNzExMmY4ODNiMDkiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjZiNTA5YzEzN2U0OTI1ZGE5OTc5MmIwZWIyNTdhMTVlN2M3NDc2NDcxNzZkOWIxZjUwYWQzMjA5NmU1Mjc1YzIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImNiMjJkZTYzYjkxNTczNjQ2MzdiMTY1YzM2NDk3NWMyM2Y1OTQzOWM5ZThiMGE0YzZiN2JmNDM0YWIxNjY4MDIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjY0NTkzNTI5OWZmZDZjZmJiYWQ1MmRmMDk5N2FhZDc5OTZiZGM4MjJjNmZkZDQ5MjRhMDI4NDQ2N2UwN2RkY2UifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_2698fd04c47147d682ecc1b939c5d1f6",
+      "statement": "Command metadata includes scope, risk level, version history, owner, and description.",
+      "evidence": [
+        {
+          "resource": "repo://src/registry.mjs#L20-L50",
+          "version": "repo-lines-v1:sha256:fc0980c720cf09addd025510fd00cc1af299575474cdb9996e2f719eb0e66694:eyJzZWxlY3RlZExpbmVDb3VudCI6MzEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjM3ZWU5N2M5MGZjMDY5NGNiYmQ1MDQ3MjM4YjVlNzc0NjFmYTQwM2UwODMwMmMzNmExYjM4OTI3MDhiNWZjNDciLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjdlZGY4M2I1NGJmNTMyNjM1ZTgyODVjM2NiM2Q5NWVmOTgwMzg5YTcwZjk5ODI0YWIzODgzYTQ4MTEzOTQ3MzQiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImYwMGY5MTVjYzdmODA1MTJjZDI1NjViNThiOTkwZDhhNDA1YmUwNzExMzFkYTQ4ZmZjZTNkNjE2NGUyOThiMmUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjJhOWNhY2NmZmY4MWRkNjYwOTNhMGRmM2YxNTEyOWZjMDM1OWVlY2NjMzFkNDQxZmU5MTVlYzZiMjVkM2YxMTIifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_f4dc861aee01404893af9960582f309f",
+      "statement": "Versioning and rollback are supported via snapshots stored in `.history/<name>/v<version>.mjs`.",
+      "evidence": [
+        {
+          "resource": "repo://src/registry.mjs#L100-L120",
+          "version": "repo-lines-v1:sha256:e189454d918f2a13150d206867e6832cef165bd742fc056238ee78a2f15711ef:eyJzZWxlY3RlZExpbmVDb3VudCI6MjEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjVhMzFiNWU3YTU4NGNmN2M5YjdmMDYwMmYxZWE0N2JkZDQ5ODQzNDc2MjQzODQyYmFhNGY2MWRhNGFmNTAyN2QiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImNjZDA2ZGJkYmRmZTI3OThjMGMwMmVhMTMzNTEzYzFmODg0NjE5OTBmM2Y1NmI5MWI3MjNhMjJlZDhmNjVlZDIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImNmODA2Yzg0MDEwOTJhYTk1OWRmZWU3ZmRhNGQ5NGI5MjE4MGY5OWJjODYwYWYyMjQ0NDU1NDI5ZmFmM2M4NzAiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImZjYjE4ZDZlN2M1NDI1NDhkNTMzNDRhNzY3Mzg5OTAyMDI4N2IxYzRhMWEzYzFlODQzNGU4NDg4Yzg1ZDg3ZDMifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_861a837887e54f3aacfc06d1795680a3",
+      "statement": "Built-in command names are reserved and cannot be overridden by custom or plugin commands.",
+      "evidence": [
+        {
+          "resource": "repo://src/command.mjs#L15-L40",
+          "version": "repo-lines-v1:sha256:8109c27978164663a426187d32a86ea5f02e8ff16ef51adb268dcfb42636d8bb:eyJzZWxlY3RlZExpbmVDb3VudCI6MjYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjVlZDJlMjY0OWFkMjUwYmJiZGMyMDY2YjU3ZDg5MzA3N2U0ZjY5ZTU2YjFjMzU5ZGIxNmRhOWJhYTJjZGNkNmYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjMzZjYzOTQ2MmQwMjQ4MDI0NTRlODk4ZjNmYjhlMDk5OGQ4NjM3N2ViNzA5OThkM2QxNjNjNTcxMDU5ZGNiYTkiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjQ0MmQ1YTY1YjdkZTI1ZTMwZGMzZWFjNjJjZTM0ZWYyZmE3ZGFmNTc0YzMzMmE1M2QzZGZiYjI5MjY4NTkxYTMifQ"
+        }
+      ]
+    }
+  ],
+  "verification": {
+    "by": "openwiki/0.7.3",
+    "at": "2026-11-10T23:01:02.489Z"
+  }
+}

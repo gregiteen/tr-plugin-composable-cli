@@ -1,0 +1,118 @@
+{
+  "schemaVersion": 1,
+  "pageVersion": "sha256:f6eef282bb848943f4ea4a5fc3f9b721b9fb59c01766cc4de1fee3ba7e423bfa",
+  "claims": [
+    {
+      "id": "claim_d21f80fbda40462fa29f94e42575c939",
+      "statement": "The command execution workflow involves four key steps: input parsing, command resolution, execution, and output handling.",
+      "evidence": [
+        {
+          "resource": "repo://src/command.mjs",
+          "version": "repo-file-v1:sha256:dd50a4cbf938e7b93dbc555c0dbaec54afb04ba5b91778dc605b6de800f9e915"
+        },
+        {
+          "resource": "repo://src/resolve.mjs",
+          "version": "repo-file-v1:sha256:493a05eedba23e288641f6a4b99d42f8c79a28ae3cbb4bbec6b0ad7ecf8babdc"
+        }
+      ]
+    },
+    {
+      "id": "claim_10e0a68d0d1243808bfba5e1c103a16f",
+      "statement": "Command resolution includes parsing, validation, and mapping the input to an executable command object.",
+      "evidence": [
+        {
+          "resource": "repo://src/resolve.mjs",
+          "version": "repo-file-v1:sha256:493a05eedba23e288641f6a4b99d42f8c79a28ae3cbb4bbec6b0ad7ecf8babdc"
+        }
+      ]
+    },
+    {
+      "id": "claim_67c91e1978784b3a899868114877cdad",
+      "statement": "Command execution involves invoking the command's logic, handling side effects, and managing errors.",
+      "evidence": [
+        {
+          "resource": "repo://src/command.mjs",
+          "version": "repo-file-v1:sha256:dd50a4cbf938e7b93dbc555c0dbaec54afb04ba5b91778dc605b6de800f9e915"
+        }
+      ]
+    },
+    {
+      "id": "claim_eaa8b52f43184907b147aa7b0cc0d317",
+      "statement": "Output handling processes the execution result, including success, error, and logging outputs.",
+      "evidence": [
+        {
+          "resource": "repo://src/command.mjs",
+          "version": "repo-file-v1:sha256:dd50a4cbf938e7b93dbc555c0dbaec54afb04ba5b91778dc605b6de800f9e915"
+        }
+      ]
+    },
+    {
+      "id": "claim_587cac46ff6c4512bdcc5ad6b49ace3c",
+      "statement": "The `Command` class in `src/command.mjs` initializes and validates command input, and includes an `execute` method for running the command's logic.",
+      "evidence": [
+        {
+          "resource": "repo://src/command.mjs",
+          "version": "repo-file-v1:sha256:dd50a4cbf938e7b93dbc555c0dbaec54afb04ba5b91778dc605b6de800f9e915"
+        }
+      ]
+    },
+    {
+      "id": "claim_3a202901830e4fbb94c3f5d47b2993f3",
+      "statement": "The `resolve` function in `src/resolve.mjs` maps input to an executable command object, handling parsing and resolution.",
+      "evidence": [
+        {
+          "resource": "repo://src/resolve.mjs",
+          "version": "repo-file-v1:sha256:493a05eedba23e288641f6a4b99d42f8c79a28ae3cbb4bbec6b0ad7ecf8babdc"
+        }
+      ]
+    },
+    {
+      "id": "claim_83bc4c79ab9948aba00820a3f50043fe",
+      "statement": "The command execution workflow includes error handling and logging, managed within the `Command` class.",
+      "evidence": [
+        {
+          "resource": "repo://src/command.mjs",
+          "version": "repo-file-v1:sha256:dd50a4cbf938e7b93dbc555c0dbaec54afb04ba5b91778dc605b6de800f9e915"
+        },
+        {
+          "resource": "repo://src/risk.mjs",
+          "version": "repo-file-v1:sha256:859aae46361681dcb35439f9a124995ef1145ba2d51eaef98d840bf29067de37"
+        }
+      ]
+    },
+    {
+      "id": "claim_d43f927f7e994c3faa9296ec4bbe2637",
+      "statement": "Command resolution follows a strict priority order: built-in commands, project commands, group commands, global commands, VFS integrations, and plugin manifests",
+      "evidence": [
+        {
+          "resource": "repo://src/resolve.mjs#L6-L13",
+          "version": "repo-lines-v1:sha256:3824a5c53759e399b0fa67e78ba98bce2660b20838b33de9fc3a4eb6885377ad:eyJzZWxlY3RlZExpbmVDb3VudCI6OCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMTYxNjc0OTRkNWE5NWRlMWFhOWE3YmFhZjc3ZGYwYjJhOGU5N2RjMjgxYzBiZDgxOGY5MjgyZDU2YmE5MTRhOSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNDY2OWE3MTU5ODIxMGQzYjlhYmIyYTBjODZlNzI4ZWMwZDY4MDk1N2UyOGVmYzU3ZDk2MDNlMDdiZDYwNTM1ZiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMTgwZjQwOTk0NmRjM2Q0ZTFhZmM2ZGU3YTI5NTI0Mzg2NDU3ZWIzYmU4MjU0ZjhjYzVmYzg5NDE3ZTk0YzAzMiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiN2EwZjNmNTA5NGQ2M2RjNDc2ZDg5ZTlhOTBjMjVlMDAyOWM4MGY0ZTJmZWU2Nzc3NmFiMzNmOTQzYTBmODFmYSJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_2a6f10f215924e2d825e3d2980f85a9d",
+      "statement": "The command execution workflow includes shadow detection to prevent name conflicts and scope overrides",
+      "evidence": [
+        {
+          "resource": "repo://src/resolve.mjs#L129-L170",
+          "version": "repo-lines-v1:sha256:f373a07104f77cd67c9d9897c55ced5e46614ab1908d0dfbb8758f2b5cb929f2:eyJzZWxlY3RlZExpbmVDb3VudCI6NDIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjI3ZTU3ODhkNWQ5ZDczZDI0YTgxZGJjMGE1YTc0YmZhODJjOWMzYjNhZjk5ZTUyYWY3OTZlOTBiNDY4YThhM2QiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjhmMDliMjYxNDlhNzI0Y2E5ZGQ0ODJkOGZhMTc4YThiOGZhMDA0NzAzMjBhOGVlY2Y0YzRlZDU4Njk5ZTExNTAiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjZiOWI5YWVmYjA2NmVhMDIyM2E5ZTY4ZTc4ZDRlYjRlNzFjMzY4MDlhMDEzYzI2N2EwNjkxMjYwZGZjYjgzMDQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjAxNGE5OTYyYmIwZTY4YWEyMTJiNjM5YmFhODc3MDU1ZmQ2NjRiNDYzYzdhYTY3MWJiYjRhODkwNGM3ODc4YjIifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_1a05388013b24fc5b1224a541d889265",
+      "statement": "Command execution handles background processes through a dedicated report file and detached child process",
+      "evidence": [
+        {
+          "resource": "repo://src/command.mjs#L80-L98",
+          "version": "repo-lines-v1:sha256:e16c57945f7a42b588775d985a922fdfb48d59e2e6b5593a5a7c54a53a748ede:eyJzZWxlY3RlZExpbmVDb3VudCI6MTksImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjIyNDQzMWIxOGE0M2RiNGIyZWQ3YTRmNmIyYjdjMWRhOTEyMWZhMDQ1YzFkMWJmN2U3ZjJhODJhMzRjN2JlMDQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjU3ZDdhMGE0MzIwM2ZjMjNkZjNiYjM3MjFjMjUxMjkxNTIyNWRhZjdmZDE4NTFkM2M0NjBkODZhYmUzNGIxNTYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImZlYTVhNWUxMTk4ZTMwZWUyMjViOGI3ODcwOGY1ODNlOTUzYTJjYjQ3YzhiMDg3MGViMmYwM2Y2ODkxYTk4YWYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImZmNGQ1MWIzNWEyYjk5ZjViOTBhOTc0MWQzZDIyOWYzNzFmMGVkOGE5M2U3ODBiNjdkYmRjODJkYWU0NmQyYzIifQ"
+        }
+      ]
+    }
+  ],
+  "verification": {
+    "by": "openwiki/0.7.3",
+    "at": "2026-11-10T23:01:02.489Z"
+  }
+}
