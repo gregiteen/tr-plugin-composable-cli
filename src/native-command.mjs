@@ -81,7 +81,7 @@ export async function nativeList(items, validName) {
 }
 
 export const nativeCommands = new Set(['create', 'read', 'update', 'remove', 'list']);
-const switches = new Set(['--global', '-g', '--json', '--paths']);
+const switches = new Set(['--global', '-g', '--json']);
 const optionsWithValues = new Set(['--description', '--risk', '--group', '--node', '--from-plugin', '--config-for-skill']);
 
 export function parseNativeCommand(rawArgs) {

@@ -6,6 +6,8 @@
 - [x] `release` and `sync` (plan 4). Verified in `test/release-sync.test.mjs` and through the native CLI in `test/compile.test.mjs`.
 - [x] Restore native CLI help, list JSON, input exits, built-in refusal and the two-match shadow warning. Verified in `test/native-command-compatibility.test.mjs`.
 - [x] Restore native JSON error streams and the plugin's default path-bearing list through both host CLI spellings. Verified in `test/native-command-compatibility.test.mjs` and `test/compile.test.mjs`.
+- [x] Restore active-plugin help, bare status and unknown-operation exit. Compare both entry points with `e845891` for every verb's help, JSON success and errors, and exit code. See the comparison table in the audit.
+- [ ] Restore inactive-plugin nested help when core can route help by the invoked namespace before its activation check. The plugin handler cannot receive this call on the current host.
 - [ ] Core `composedCommandDirectories` and `commandScopeDirectories` consume `storeCommandDirectories` in Total Recall (blocks plan 5)
 - [ ] Gates, release, install on every node (plan 5)
 - [ ] Fleet migration and cloud service verification (plan 6)
@@ -25,3 +27,7 @@
 - `2026-12-01T01:20Z` | Codex | Reproduced missing path fields and native stdout errors through the host CLI at `17f5a41`. With the new regression tests, the focused suite reported 14 tests, 11 passes and 3 failures. |
 - `2026-12-01T01:23Z` | Codex | Restored both default list contracts and native stderr for JSON failures. The focused native and compiler suites passed 20 of 20, including both spellings through a symlinked host executable. |
 - `2026-12-01T01:23Z` | Codex | On the Mac mini with the checkout's installed Total Recall 3.52.9, `npm test` reported 78 tests, 78 passes and 0 failures, cancellations or skips. `npm run validate` exited 0 with 307 of 307 counted checks passed across the eleven conformance suites above. `total-recall code-quality plugin-check` passed. All command-store operations used isolated fixtures. |
+- `2026-12-01T01:27Z` | Codex | Reviewed the five project documents and identified the plugin entry-point failures against `e845891`. The three focused regressions all failed on `aa5e88c`. |
+- `2026-12-01T01:32Z` | Codex | Compared 118 CLI cases between the archived `e845891` and the job branch. The first full run reported 81 tests, 79 passes and 2 failures. Updated the assertions for the baseline plugin built-in message and native nullable risk, then added coverage for plugin validation and native mutation output and source. The focused suites passed 23 of 23. |
+- `2026-12-01T01:32Z` | Codex | Recorded the comparison table in the audit. Verified that the current host rejects nested help before reaching an inactive plugin. Namespace help works. Tracked the host dependency without changing the live runner. |
+- `2026-12-01T01:33Z` | Codex | On the Mac mini with Total Recall 3.52.9, `npm test` reported 83 tests, 83 passes, 0 failures, 0 cancellations and 0 skips. `npm run validate` exited 0 with 307 of 307 counted checks passed across the eleven conformance suites. All lifecycle operations used isolated fixtures. |

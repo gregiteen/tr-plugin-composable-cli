@@ -11,7 +11,39 @@
 - **A-5 No release path for commands.** A command registered on one node exists only there; the same command has diverged between the Mac mini and the cloud node.
 - **A-6 Native command compatibility at `b6e0129`.** The alias accepts the core built-in `doctor` and substitutes plugin help, list JSON, and input exits for the native contract. The new shadow check also warns for a single existing match.
 - **A-7 Separate JSON contracts at `17f5a41`.** Native failures emit a plugin JSON error on stdout. The plugin's own list loses its default source paths. The host's plugin runner replaces both invoked spellings with the manifest's primary namespace in its child argv.
+- **A-8 Entry-point dispatch at `aa5e88c`.** Against `e845891`, the plugin namespace loses its manifest help, bare status and unknown-operation usage exit. The native adapter also shares positional validation and mutation output with the plugin, which can change the two callers' original streams, exit codes, and command source when read back.
 
 ## Decision
 
 `composable-cli-single-command-store` (Greg, 2026-12-01): one store owned by composable-cli in its plugin-state directory on the Mac mini; scope and target nodes are metadata; hash-pinned release to every enrolled node; repositories hold no `.agent/commands`.
+
+## Entry-point comparison against `e845891`
+
+Compared 118 invocation cases in the Total Recall 3.52.9 CLI using an archived baseline, the job branch, and separate temporary homes and plugin discovery directories. The table summarizes exit codes and stdout and stderr by invocation. It omits per-run values such as paths, UUIDs, timestamps, hashes and test timings except where they explain a change.
+
+| Invocation | `total-recall composable-cli` at `e845891` → job branch | `total-recall command` at `e845891` → job branch |
+| --- | --- | --- |
+| Bare invocation | 0, status text on stdout in both. Paths move to the store and the three lifecycle verbs are listed. | 0, identical native help on stdout. |
+| Bare `--json` | 2, unknown-option diagnostic on stderr in both. | 0, identical native help on stdout. |
+| Namespace `--help`, `-h`, `help` | 0, manifest help on stdout. The current inventory adds migrate, release and sync. | 0, identical native help for flags. Literal `help` exits 1 with missing-name usage on stderr in both. |
+| Existing verb `--help` | 0, identical manifest help for all 13 existing verbs when the plugin is active. | Create, read, update, remove and list still exit 2 with invalid-name usage when the flag is in the name position. The eight added native operations exit 0 with manifest help. |
+| Unknown subcommand | 2, identical plugin diagnostic on stderr and empty stdout, with or without JSON. | 1 and identical stderr. Both show native help on stdout without JSON. With JSON the baseline also printed help on stdout. The job branch follows PRD requirement 8 and leaves stdout empty. |
+| `status --json` | 0, same JSON keys plus `store`, relocated scope paths and three added verbs. No operation-level error for a normal local store. | No baseline status operation. Now the same status success as the plugin. |
+| `library --json` | 0, same catalog schema including the new manifest operations. A missing plugin exits 1 with the same JSON error on stdout. | No baseline library operation. Now 0, catalog JSON on stdout. A missing plugin exits 1 with stderr. |
+| `create --json` | 0, same text on stdout with the new path. A duplicate or invalid name exits 1, and a built-in exits 2. Errors keep the plugin JSON envelope on stdout. | 0, same native success text with the new path, including the no-description tip. A duplicate or missing code exits 1. A built-in or invalid name exits 2. Diagnostics remain on stderr. |
+| `read --json` | 0, original source on stdout. A missing command exits 1 with the same JSON error on stdout using the store path. | 0, original source on stdout. A missing command exits 1 with stderr and empty stdout. The path points to the store. |
+| `update --json` | 0, same text on stdout. A missing command or invalid name exits 1 with a JSON error on stdout. | 0, same native success text with the new path. A missing command or missing code exits 1. An invalid name exits 2. Diagnostics remain on stderr. Native body and complete-module sources round-trip as before. |
+| `remove --json` | 0, same text on stdout. A missing command or invalid name exits 1 with JSON on stdout. | 0, same native success text. A missing command exits 1 and an invalid name exits 2, with stderr. |
+| `list --json` | 0, same path-bearing items on stdout and original all-scope behavior. Extra positional arguments remain ignored. | 0, same effective rows with `shadows`, nullable risk, and native global flag support. Invalid names exit 2 on stderr. In a checkout with no project brain, the store correctly labels a global command global, where the baseline's directory fallback labeled it project. |
+| `show --json` | 0, same `registry` and `code` shape with store ownership metadata where applicable. A missing command exits 1 with JSON on stdout. | No baseline show operation. Now 0, the same shape on stdout. A missing command exits 1 with stderr. |
+| `history --json` | 0, same `name` and `versions` structure. An unknown or invalid name returns empty history without reading an invalid path. | No baseline history operation. Now 0, history JSON on stdout. An invalid name exits 1 with stderr. |
+| `rollback --json` | 0, same text on stdout. An absent version exits 1 with JSON on stdout. | No baseline rollback operation. Now 0, rollback text on stdout. An absent version exits 1 with stderr. |
+| `test --json` | 0 for a passing suite and 1 for a failing suite, with the existing result object on stdout. A missing test exits 1 with JSON on stdout. | No baseline test operation. Now a pass is 0 with the result object on stdout. A suite failure or missing test is 1 with diagnostics on stderr. |
+| `test-path --json` | 0, same JSON with the relocated test path. A missing test exits 1 with JSON on stdout. | No baseline test-path operation. Now 0, discovery JSON on stdout. A missing test exits 1 with stderr. |
+| `promote --json` | 0, same promotion JSON on stdout. An absent destination exits 2 with the same JSON error on stdout. | No baseline promote operation. Now 0, promotion JSON on stdout. An absent destination exits 2 with stderr. |
+| `migrate --json` | Baseline unknown exit 2. Now 0 for a clean preview and 1 for an invalid legacy entry, with migration JSON on stdout. | No baseline operation. Now 0 with migration JSON on stdout. An invalid legacy entry exits 1 with stderr. |
+| `release --json` | Baseline unknown exit 2. Now 0, local bundle path and digest JSON on stdout. An unsafe destination exits 1 with JSON on stdout. | No baseline operation. Now 0 with bundle JSON on stdout. An unsafe destination exits 1 with stderr. |
+| `sync --json` | Baseline unknown exit 2. Now 0, verified install JSON on stdout. A missing bundle exits 1 with JSON on stdout. | No baseline operation. Now 0 with install JSON on stdout. A missing bundle exits 1 with stderr. |
+| Inactive plugin `create --help` | Baseline 0 with manifest help. The current host exits 1 with an inactive-plugin diagnostic before the plugin handler runs. Namespace `--help` still exits 0 in both. | Native nested help now also passes through the host's activation check. Restoring inactive nested help for both spellings requires alias-aware help dispatch in core. |
+
+The store deliberately stops the old automatic compiler from writing repository state before core can project store commands. Mutations therefore omit the old compiler and watcher diagnostics. Native dispatch of the plugin operations is additive. The second-match warning follows the project requirement for store resolution. The legacy native fallback could warn after finding one copy at the other scope.

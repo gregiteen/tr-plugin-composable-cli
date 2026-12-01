@@ -58,6 +58,28 @@ function headerTags(description, risk) {
   return (description ? `// @description ${one(description)}\n` : '') + (risk ? `// @risk ${risk}\n` : '');
 }
 
+function buildCommandSource(name, description, risk, code, native) {
+  const header = `// Auto-generated custom CLI command: ${name}\n${headerTags(description, risk)}`;
+  if (native) {
+    if (/^\s*(?:import|export)\s/m.test(code)) {
+      return `${header}// Supplied as a complete module; used as written.\n${code}\n`;
+    }
+    const declaresArgs = /(?:^|\n)\s*(?:const|let|var)\s+args\b/.test(code);
+    const argsLine = declaresArgs ? '' : 'const args = Array.isArray(argv) ? argv.slice(3) : [];\n';
+    return `${header}// Your source is the BODY of run(argv). \`argv\` is in scope${declaresArgs ? '' : ', and so is `args` (argv minus the command name)'}.\n`
+      + "// Use `await import('node:module')`; write no import/export statements here.\n"
+      + `export async function run(argv = []) {\n${argsLine}${code}\n}\nexport default function (argv = []) {\n  return run(argv);\n}\n`;
+  }
+  return `${header}export async function run(argv = []) {
+  const args = Array.isArray(argv) ? argv.slice(3) : [];
+  ${code}
+}
+export default async function (args = []) {
+  ${code}
+}
+`;
+}
+
 function existingTag(file, key) {
   try {
     return fs.readFileSync(file, 'utf8').match(new RegExp(`^// @${key} (.+)$`, 'm'))?.[1] || undefined;
@@ -202,6 +224,7 @@ export function commandCreate(options = {}) {
     fromPlugin,
     configForSkill,
     repoRoot,
+    native,
   } = options;
 
   safeCommandName(name);
@@ -235,15 +258,7 @@ export function commandCreate(options = {}) {
     throw err;
   }
 
-  const fileContent = `// Auto-generated custom CLI command: ${name}
-${headerTags(description, risk)}export async function run(argv = []) {
-  const args = Array.isArray(argv) ? argv.slice(3) : [];
-  ${code}
-}
-export default async function (args = []) {
-  ${code}
-}
-`;
+  const fileContent = buildCommandSource(name, description, risk, code, native);
 
   fs.writeFileSync(commandPath, fileContent, { encoding: 'utf8', flag: 'wx' });
   return commandPath;
@@ -267,6 +282,7 @@ export function commandUpdate(options = {}) {
     description,
     risk,
     commandsDir,
+    native,
   } = options;
 
   safeCommandName(name);
@@ -279,15 +295,7 @@ export function commandUpdate(options = {}) {
 
   const keptDescription = description ?? existingTag(commandPath, 'description');
   const keptRisk = risk ?? existingTag(commandPath, 'risk');
-  const fileContent = `// Auto-generated custom CLI command: ${name}
-${headerTags(keptDescription, keptRisk)}export async function run(argv = []) {
-  const args = Array.isArray(argv) ? argv.slice(3) : [];
-  ${code}
-}
-export default async function (args = []) {
-  ${code}
-}
-`;
+  const fileContent = buildCommandSource(name, keptDescription, keptRisk, code, native);
 
   assertOutsideRepoAgent(commandPath);
   if (path.resolve(commandPath).startsWith(storeRoot() + path.sep)) {

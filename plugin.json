@@ -59,10 +59,7 @@
       {
         "name": "list",
         "description": "List all custom commands in scope",
-        "effect": "read",
-        "args": [
-          { "name": "paths", "flag": "--paths", "type": "boolean", "label": "List each source file in JSON" }
-        ]
+        "effect": "read"
       },
       {
         "name": "show",

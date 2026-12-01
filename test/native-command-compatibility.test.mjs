@@ -5,6 +5,79 @@ import path from 'node:path';
 import { fixture, packageRoot, put, snapshot } from './command-store-fixture.mjs';
 
 const host = { host: true, overrides: { TR_COMMAND_NO_COMPILE: '1' } };
+const plugin = { ...host, namespace: 'composable-cli' };
+
+test('composable-cli keeps its own namespace help', t => {
+  const f = fixture(t);
+  f.discoverPlugin();
+  const stdout = f.invoke(['--help'], plugin).stdout;
+  assert.match(stdout, /^total-recall composable-cli — Dynamic agent command composition engine/);
+  assert.match(stdout, /This comes from the plugin's manifest, and nothing was run\./);
+  for (const spelling of ['-h', 'help']) {
+    assert.equal(f.invoke([spelling], plugin).stdout, stdout);
+  }
+  assert.match(f.invoke(['create', '--help'], plugin).stdout, /^total-recall composable-cli create — Create a new custom CLI command/);
+});
+
+test('bare composable-cli runs status', t => {
+  const f = fixture(t);
+  f.discoverPlugin();
+  assert.equal(f.invoke([], plugin).stdout, f.invoke(['status'], plugin).stdout);
+  const status = f.json(['status'], plugin);
+  assert.equal(status.plugin, 'composable-cli');
+  assert.equal(status.store, f.store);
+});
+
+test('an unknown composable-cli subcommand keeps its usage exit and stderr', t => {
+  const f = fixture(t);
+  f.discoverPlugin();
+  for (const args of [['unregistered'], ['unregistered', 'example', '--json'], ['--json']]) {
+    const result = f.invoke(args, { ...plugin, status: 2 });
+    assert.equal(result.stdout, '');
+    assert.equal(result.stderr, `Composable CLI: "${args[0]}" is not implemented.\n`);
+  }
+});
+
+test('plugin JSON keeps its validation exits, errors, and unfiltered list', t => {
+  const f = fixture(t);
+  f.discoverPlugin();
+  for (const action of ['create', 'update', 'read', 'remove']) {
+    const error = f.json([action, 'InvalidName', 'return 0;'], { ...plugin, status: 1 });
+    assert.deepEqual(error, { ok: false, error: 'Command name must be lowercase kebab-case (1–64 characters)' });
+  }
+  assert.deepEqual(f.json(['create', 'help', 'return 0;'], { ...plugin, status: 2 }), {
+    ok: false, error: "'help' is a built-in Total Recall command; a custom command with that name could never run.",
+  });
+  f.invoke(['create', 'project-local', 'return 0;'], plugin);
+  const list = f.json(['list'], plugin);
+  assert.equal(list[0].scope, 'project');
+  assert.deepEqual(f.json(['list', '--global', 'AnyName'], plugin), list);
+  assert.deepEqual(f.json(['history', 'InvalidName'], plugin), { name: 'InvalidName', versions: [] });
+});
+
+test('native JSON mutations keep their original success output and source handling', t => {
+  const baseline = fixture(t);
+  const f = fixture(t);
+  f.discoverPlugin();
+  const oldDir = path.join(baseline.home, '.agent/commands');
+  const newDir = path.join(f.store, 'global');
+  const cases = [
+    ['create', 'fixture-command', 'const args = ["example"]; return args;'],
+    ['read', 'fixture-command'],
+    ['list'],
+    ['update', 'fixture-command', 'export default function () { return 42; }'],
+    ['read', 'fixture-command'],
+    ['remove', 'fixture-command'],
+  ];
+  for (const args of cases) {
+    const input = [...args, '--global', '--json'];
+    const previous = baseline.invoke(input, host);
+    const current = f.invoke(input, host);
+    assert.equal(current.stdout, previous.stdout.replaceAll(oldDir, newDir), args[0]);
+    assert.equal(current.stderr, previous.stderr, args[0]);
+  }
+  assert.equal(snapshot(path.join(f.cwd, '.agent')), null);
+});
 
 test('native command refuses a core built-in with its original usage exit and error', t => {
   const f = fixture(t);
@@ -41,7 +114,7 @@ test('native command list JSON retains its item shape and global filtering', t =
     { name: 'shared-name', scope: 'project', description: 'Project command.', risk: 'read', shadows: ['global'] },
   ]);
   assert.deepEqual(f.json(['list', '-g'], host), [
-    { name: 'shared-name', scope: 'global', description: 'Global command.', risk: 'write', shadows: [] },
+    { name: 'shared-name', scope: 'global', description: 'Global command.', risk: null, shadows: [] },
   ]);
 });
 

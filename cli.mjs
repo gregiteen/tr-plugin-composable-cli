@@ -136,15 +136,14 @@ const IMPLEMENTED = {
       for (const command of catalog.composedCommands) console.log(`${command.command} [${command.risk || 'undeclared risk'}] — ${command.description}`);
     }
   },
-  create: async (args) => {
+  create: async (args, { native, code }) => {
     const name = args[0];
-    const code = args[1];
 
     // Parse description, risk from args
     const di = args.indexOf('--description');
     const description = di >= 0 ? args[di + 1] : undefined;
     const ri = args.indexOf('--risk');
-    const risk = (ri >= 0 ? args[ri + 1] : undefined) || 'write';
+    const risk = ri >= 0 ? args[ri + 1] : native ? undefined : 'write';
     const fromPlugin = args.findIndex((a) => a === '--from-plugin');
     const pluginDir = fromPlugin >= 0 ? args[fromPlugin + 1] : undefined;
     const configForSkill = args.findIndex((a) => a === '--config-for-skill');
@@ -155,6 +154,7 @@ const IMPLEMENTED = {
     const { scope } = owner;
 
     const warning = shadowWarning(name);
+    if (warning && builtinCommandNames().has(name)) throw usageError(warning);
     if (warning) {
       console.error(warning);
     }
@@ -170,13 +170,14 @@ const IMPLEMENTED = {
       fromPlugin: pluginDir,
       configForSkill: skillId,
       repoRoot: projectRoot(),
+      native,
     });
 
     // Write registry document
     const author = process.env.AGENT_ID || 'user';
     try {
       writeRegistry({
-        ...owner, name, commandsDir: dir, nodes, risk, version: 1, author,
+        ...owner, name, commandsDir: dir, nodes, risk: risk || 'write', version: 1, author,
         description: description || '',
         source: pluginDir ? 'from-plugin' : skillId ? 'config-for-skill' : 'inline',
       });
@@ -185,7 +186,11 @@ const IMPLEMENTED = {
       throw error;
     }
 
-    return ` Created command: ${name} -> ${commandPath} (${scope})`;
+    if (!native) return ` Created command: ${name} -> ${commandPath} (${scope})`;
+    if (skillId) return `✔ Generated npx total-recall ${name} config|detect|init; saved to: ${commandPath}`;
+    if (pluginDir) return `✔ Generated npx total-recall ${name} from plugin; saved to: ${commandPath}`;
+    return `\x1b[32m✔ Successfully created custom command: \x1b[1mnpx total-recall ${name}\x1b[0m\n  Saved to: ${commandPath}`
+      + (description ? '' : '\n  Tip: add --description "<when to use it>" so the instruction surfaces say when to use this command.');
   },
 
   read: async (args) => {
@@ -193,9 +198,8 @@ const IMPLEMENTED = {
     console.log(commandRead(name, readDir(detectScope(args), name)));
   },
 
-  update: async (args) => {
+  update: async (args, { native, code }) => {
     const name = args[0];
-    const code = args[1];
 
     // Parse optional metadata tags
     const di = args.indexOf('--description');
@@ -211,12 +215,13 @@ const IMPLEMENTED = {
     // Snapshot current version before updating
     snapshotForHistory(name, dir);
 
-    commandUpdate({
+    const commandPath = commandUpdate({
       name,
       code,
       description,
       risk,
       commandsDir: dir,
+      native,
     });
 
     // Bump registry version
@@ -239,32 +244,39 @@ const IMPLEMENTED = {
       throw error;
     }
 
-    return ` Updated command: ${name}`;
+    return native ? `\x1b[32m✔ Successfully updated custom command: \x1b[1m${name}\x1b[0m\n  Saved to: ${commandPath}`
+      : ` Updated command: ${name}`;
   },
 
-  remove: async (args) => {
+  remove: async (args, { native }) => {
     const name = args[0];
     const dir = writeDir(detectScope(args), name);
     const docPath = path.join(dir, `${name}.md`);
     if (fs.existsSync(docPath)) deleteCommandDocument(docPath);
     commandRemove(name, dir);
-    return ` Removed command: ${name}`;
+    return native ? `\x1b[32m✔ Successfully removed custom command: \x1b[1m${name}\x1b[0m` : ` Removed command: ${name}`;
   },
 
-  list: async (args, { nativeJson }) => {
+  list: async (args, { native }) => {
     const json = args.includes('--json');
     const targets = getCommandTargets({ cwd: process.cwd() })
-      .filter(target => !args.includes('--global') || target.scope === 'global');
+      .filter(target => !native || !args.includes('--global') || target.scope === 'global');
     const items = commandList(targets);
     if (json) {
-      console.log(JSON.stringify(nativeJson && !args.includes('--paths') ? await nativeList(items, COMMAND_NAME) : items));
+      console.log(JSON.stringify(native ? await nativeList(items, COMMAND_NAME) : items));
+    } else if (!items.length) {
+      console.log('No custom commands found.');
+    } else if (native) {
+      let lastDir;
+      for (const { name, scope, path: file } of items) {
+        const dir = path.dirname(file);
+        if (dir !== lastDir) console.log(`\x1b[1m${scope[0].toUpperCase()}${scope.slice(1)} CLI commands (${dir}):\x1b[0m`);
+        console.log(`  - \x1b[36m${name}\x1b[0m (npx total-recall ${name})`);
+        lastDir = dir;
+      }
     } else {
-      if (!items.length) {
-        console.log('No custom commands found.');
-      } else {
-        for (const item of items) {
-          console.log(`  - ${item.name} (${item.scope}, ${item.path})${item.description ? ' — ' + item.description : ''}${item.risk ? ' [' + item.risk + ']' : ''}`);
-        }
+      for (const item of items) {
+        console.log(`  - ${item.name} (${item.scope}, ${item.path})${item.description ? ' — ' + item.description : ''}${item.risk ? ' [' + item.risk + ']' : ''}`);
       }
     }
   },
@@ -295,11 +307,11 @@ const IMPLEMENTED = {
     }
   },
 
-  history: async (args) => {
+  history: async (args, { native }) => {
     const name = args[0];
     const json = args.includes('--json');
-    const dir = readDir(detectScope(args), name);
-    const versions = listHistory(name, dir);
+    const owner = detectScope(args);
+    const versions = !native && !COMMAND_NAME.test(name || '') ? [] : listHistory(name, readDir(owner, name));
     if (json) {
       console.log(JSON.stringify({ name, versions }));
     } else {
@@ -469,28 +481,35 @@ function validateNativeCommand({ sub, name, code, named }) {
 
 export async function run(argv = [], dependencies = {}) {
   const raw = Array.isArray(argv) ? argv.slice(3) : [];
+  const native = Array.isArray(argv) && isNativeCommandInvocation(argv);
   const invocation = parseNativeCommand(raw);
-  const { sub } = invocation;
+  const sub = native ? invocation.sub : raw[0] || 'status';
   const hasOperation = Object.hasOwn(IMPLEMENTED, sub);
-  const useNative = nativeCommands.has(sub) || !hasOperation;
-  const args = useNative ? invocation.args : raw.slice(1);
+  const nativeSyntax = native && (nativeCommands.has(sub) || !hasOperation);
+  const args = nativeSyntax ? invocation.args : raw.slice(1);
   const json = raw.includes('--json');
-  const nativeJson = json && isNativeCommandInvocation(argv);
+  const nativeJson = native && json;
   const help = raw.includes('--help') || raw.includes('-h');
 
   try {
-    if (!sub || sub === '--help' || sub === '-h') return await printCommandHelp();
-    if (help && !useNative) return await printPluginOperationHelp(sub, args);
-    if (help && invocation.name !== '--help' && invocation.name !== '-h') return await printCommandHelp();
+    if (!native && (help || sub === 'help')) return await printPluginOperationHelp('', raw);
+    if (native && (!sub || sub === '--help' || sub === '-h')) return await printCommandHelp();
+    if (native && help && hasOperation && !nativeSyntax) return await printPluginOperationHelp(sub, args);
+    if (native && help && hasOperation && invocation.name !== '--help' && invocation.name !== '-h') return await printCommandHelp();
 
-    if (useNative) validateNativeCommand(invocation);
+    if (nativeSyntax) validateNativeCommand(invocation);
     if (!hasOperation) {
-      console.error(`Unknown action: ${sub}`);
-      if (!nativeJson) await printCommandHelp();
-      process.exitCode = EXIT_CODES.ERROR;
+      if (native) {
+        console.error(`Unknown action: ${sub}`);
+        if (!nativeJson) await printCommandHelp();
+        process.exitCode = EXIT_CODES.ERROR;
+      } else {
+        console.error(`Composable CLI: "${sub}" is not implemented.`);
+        process.exitCode = EXIT_CODES.USAGE;
+      }
       return;
     }
-    const execute = () => IMPLEMENTED[sub](args, { ...dependencies, nativeJson });
+    const execute = () => IMPLEMENTED[sub](args, { ...dependencies, native, nativeJson, code: native ? invocation.code : args[1] });
     const leased = STORE_MUTATIONS.has(sub) && !(sub === 'migrate' && args.includes('--dry-run'));
     const result = await (leased ? withCommandStoreLease(execute) : execute());
     // The legacy host compiler writes repository state without discovering store commands.

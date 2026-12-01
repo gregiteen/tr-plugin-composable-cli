@@ -65,7 +65,7 @@ test('scope order preserves legacy precedence and warns once when fallback is us
   assert.notEqual(resolveCommand('tier', { cwd: f.cwd }).path, legacy);
   assert.equal(shadowWarning('help'), "'help' is a built-in Total Recall command; a custom command with that name could never run.");
   const builtin = f.invoke(['create', 'help', 'return 0;'], { status: 2 });
-  assert.equal(builtin.stderr.trim(), "Error: 'help' is a built-in Total Recall command; a custom command with that name could never run. Choose another name.");
+  assert.equal(builtin.stderr.trim(), "Error: 'help' is a built-in Total Recall command; a custom command with that name could never run.");
   assert.deepEqual(snapshot(path.join(f.cwd, '.agent')), before);
 });
 
