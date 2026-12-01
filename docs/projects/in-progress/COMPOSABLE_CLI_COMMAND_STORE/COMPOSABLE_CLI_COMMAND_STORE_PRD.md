@@ -1,0 +1,13 @@
+# COMPOSABLE_CLI_COMMAND_STORE — PRD
+
+## Goal
+Every registered command lives in one composable-cli-owned store, is authored and tested on the Mac mini, and is released to every enrolled node, where it resolves the same way it does today.
+
+## Requirements
+1. The store is `<global brain>/plugin-state/composable-cli/commands/` (`TR_PLUGIN_STATE_DIR` for the global composable-cli install). Commands, history snapshots, reports and all SSSS runtime state stay inside it.
+2. `scope: project` commands record the owning project by a stable identity (the repository's git remote, or its Total Recall project id when there is no remote), never by checkout path, so deployed releases such as `/opt/<app>-<date>` still match. `scope: group` records the group. A `nodes` field limits a command to named nodes; absent means every node.
+3. Resolution order is unchanged for callers: built-in, project, group, global, plugin manifest. Project and group matching read metadata.
+4. `total-recall command release` publishes the store as a hash-pinned bundle; `total-recall command sync` on a node installs the bundle read-only and verifies every hash. Registering on a non-home node works locally and is flagged as unreleased.
+5. `total-recall command migrate` imports every legacy location on the node it runs on (project `.agent/commands`, group dirs, `~/.agent/commands`, `integrations/`), keeps the newest version when names collide and reports the conflict, and removes a legacy folder only after the store resolves every command it held.
+6. Until a node is migrated, resolution falls back to legacy folders so production services never lose a command. Zero downtime.
+7. Help, `--json`, exit codes and the risk gate behave exactly as before.

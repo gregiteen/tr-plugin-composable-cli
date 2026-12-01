@@ -1,0 +1,8 @@
+# COMPOSABLE_CLI_COMMAND_STORE — Development Plan
+
+1. Store root, project identity and metadata fields; SSSS vault inside the store. Tests: no file is created under any repository `.agent/`.
+2. Metadata resolution with legacy fallback. Tests: project match by remote from a differently named checkout; group; global; built-in refusal and shadow warnings unchanged.
+3. `migrate`. Tests: import from all legacy locations, collision report, legacy folder kept until every command resolves.
+4. `release` and `sync` with hash verification and `nodes` targeting.
+5. Gates on the Mac mini, version bump, push protocol, install on every node.
+6. Run `migrate` on the Mac mini, collect cloud-only commands into the home store, `release`, then `sync` and `migrate` on cloud and MacBook Pro; verify every JSN service command resolves on the cloud node before removing legacy folders. Update generated CLAUDE.md/AGENTS.md references.
