@@ -7,8 +7,8 @@
 - [x] Restore native CLI help, list JSON, input exits, built-in refusal and the two-match shadow warning. Verified in `test/native-command-compatibility.test.mjs`.
 - [x] Restore native JSON error streams and the plugin's default path-bearing list through both host CLI spellings. Verified in `test/native-command-compatibility.test.mjs` and `test/compile.test.mjs`.
 - [x] Restore active-plugin help, bare status and unknown-operation exit. Compare both entry points with `e845891` for every verb's help, JSON success and errors, and exit code. See the comparison table in the audit.
-- [ ] Restore inactive-plugin nested help. The isolated manifest comparison in the audit identifies `cli.answers_help` as the cause and records the native parity lost by either plugin-only toggle.
-- [ ] Core `composedCommandDirectories` and `commandScopeDirectories` consume `storeCommandDirectories` in Total Recall (blocks plan 5)
+- [x] Verify inactive-plugin nested help on a host with core `0d0cdf43`. The regression runs without a TODO when `TR_PACKAGE_ROOT` selects core `2e7b97b0` or a compatible newer checkout.
+- [x] Declare `cli.command_directories` for core `2e7b97b0`. Verified store-only CLI dispatch and allowlist enforcement in `test/resolve-store.test.mjs`.
 - [ ] Gates, release, install on every node (plan 5)
 - [ ] Fleet migration and cloud service verification (plan 6)
 
@@ -34,3 +34,6 @@
 - `2026-12-01T01:44Z` | Codex | Reproduced inactive nested help on `e861066`. Four isolated manifest trials showed that `cli.answers_help: true` suppresses manifest help before activation. Omitting only the alias preserved the inactive rejection and lost native store status. Omitting only `answers_help` restored inactive help and changed the native help contract. Recorded the results in the audit. |
 - `2026-12-01T01:45Z` | Codex | Added an isolated inactive-help regression marked TODO. It fails with exit 1 in the current manifest. In an archived trial that omitted `answers_help`, its assertions passed and the existing native namespace help test failed. Preserved both routing settings pending a choice between changing the host's help dispatch and accepting different native help. |
 - `2026-12-01T01:45Z` | Codex | `npm test` exited 0 with 84 tests, 83 passed, 0 counted failures, 0 skipped, and 1 TODO reproducing the inactive-help failure. `npm run validate` exited 0 with 307 of 307 counted checks passed. `total-recall code-quality plugin-check` passed. |
+- `2026-12-01T02:18Z` | Codex | Reviewed the core provider schema, runtime reference and source at `2e7b97b0`. Invoked the local core in an isolated brain and verified that inactive `composable-cli create --help` exits 0, matches active help and leaves fixture state intact. |
+- `2026-12-01T02:21Z` | Codex | Declared the store provider. The first isolated dispatch test failed to import the provider from a plugin copy without development dependencies. Resolved host modules from the current core and verified that both focused tests pass. The provider retains node and risk eligibility and leaves repository `.agent` absent. |
+- `2026-12-01T02:22Z` | Codex | On the Mac mini, `npm test` with `TR_PACKAGE_ROOT` selecting core `2e7b97b0` reported 85 tests, 85 passed, 0 failed, 0 cancelled, 0 skipped, and 0 TODO. The installed package run reported 85 tests, 83 passed, 0 failed, 0 cancelled, 2 skipped, and 0 TODO. The skips require the newer core hooks. `npm run validate` passed all 307 checks and exited 0. `total-recall code-quality plugin-check` passed. All command operations used fixture brains. |

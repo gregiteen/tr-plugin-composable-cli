@@ -1,19 +1,11 @@
 import fs from 'node:fs';
-import path from 'node:path';
 import { spawnSync } from 'node:child_process';
-import { createRequire } from 'node:module';
 import { pathToFileURL } from 'node:url';
 import { EXIT_CODES } from './contract.mjs';
-
-const require = createRequire(import.meta.url);
-const packageRoot = process.env.TR_PACKAGE_ROOT;
-if (packageRoot && JSON.parse(fs.readFileSync(path.join(packageRoot, 'package.json'), 'utf8')).name !== 'total-recall-brain') {
-  throw new Error('Invalid native Total Recall host');
-}
+import { resolveHostModule } from './host-package.mjs';
 
 function loadHostModule(file) {
-  const source = packageRoot ? path.resolve(packageRoot, 'src', file) : require.resolve(`total-recall-brain/src/${file}`);
-  return import(pathToFileURL(source).href);
+  return import(pathToFileURL(resolveHostModule(file)).href);
 }
 
 export const { CLI_COMMANDS } = await loadHostModule('core/cli-commands.mjs');

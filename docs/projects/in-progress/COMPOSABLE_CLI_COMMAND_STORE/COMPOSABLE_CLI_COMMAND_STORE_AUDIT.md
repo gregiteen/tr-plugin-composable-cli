@@ -13,6 +13,7 @@
 - **A-7 Separate JSON contracts at `17f5a41`.** Native failures emit a plugin JSON error on stdout. The plugin's own list loses its default source paths. The host's plugin runner replaces both invoked spellings with the manifest's primary namespace in its child argv.
 - **A-8 Entry-point dispatch at `aa5e88c`.** Against `e845891`, the plugin namespace loses its manifest help, bare status and unknown-operation usage exit. The native adapter also shares positional validation and mutation output with the plugin, which can change the two callers' original streams, exit codes, and command source when read back.
 - **A-9 Inactive nested help at `e861066`.** The manifest diff also includes `cli.answers_help: true`. Total Recall 3.52.9 calls `manifestHelp()` before its activation check. That helper returns null for this setting, so the inactive runner rejects `create --help` before it starts the plugin. The CLI passes the same plugin record and verb arguments for the primary namespace and its alias. The fixture below changed each manifest field independently.
+- **A-10 Core adopts providers and permits inactive help.** Core `0d0cdf43` allows an inactive plugin to answer its own help. An isolated fixture using core `2e7b97b0` confirmed that nested help exits 0 and preserves fixture state. Core `2e7b97b0` also loads `cli.command_directories` in the host process, where the plugin-runner child environment and the plugin's development dependencies may be absent. Its direct command dispatch supplies the core argument contract.
 
 ## Decision
 
@@ -45,7 +46,7 @@ Compared 118 invocation cases in the Total Recall 3.52.9 CLI using an archived b
 | `migrate --json` | Baseline unknown exit 2. Now 0 for a clean preview and 1 for an invalid legacy entry, with migration JSON on stdout. | No baseline operation. Now 0 with migration JSON on stdout. An invalid legacy entry exits 1 with stderr. |
 | `release --json` | Baseline unknown exit 2. Now 0, local bundle path and digest JSON on stdout. An unsafe destination exits 1 with JSON on stdout. | No baseline operation. Now 0 with bundle JSON on stdout. An unsafe destination exits 1 with stderr. |
 | `sync --json` | Baseline unknown exit 2. Now 0, verified install JSON on stdout. A missing bundle exits 1 with JSON on stdout. | No baseline operation. Now 0 with install JSON on stdout. A missing bundle exits 1 with stderr. |
-| Inactive plugin `create --help` | Baseline 0 with manifest help. The current host exits 1 with an inactive-plugin diagnostic before the plugin handler runs. Namespace `--help` still exits 0 in both. | Native nested help now also passes through the host's activation check. Restoring inactive nested help for both spellings requires alias-aware help dispatch in core. |
+| Inactive plugin `create --help` | Baseline 0 with manifest help. Released host 3.52.9 exits 1 before the handler runs. The host fix in `0d0cdf43` restores exit 0 and manifest help. | Hosts with `0d0cdf43` let the plugin render the same response as when active. |
 
 The store deliberately stops the old automatic compiler from writing repository state before core can project store commands. Mutations therefore omit the old compiler and watcher diagnostics. Native dispatch of the plugin operations is additive. The second-match warning follows the project requirement for store resolution. The legacy native fallback could warn after finding one copy at the other scope.
 
@@ -60,4 +61,4 @@ Each trial used the same handler and subcommand declarations in a separate tempo
 | Omit `answers_help` only | 0, manifest help | 0, plugin manifest help | 0, plugin manifest help | 0, store status |
 | Omit both | 0, manifest help | 0, native help | 2, native invalid-name diagnostic | 1, missing-name usage |
 
-The native builtin reached by omitting the alias still manages legacy folders and lacks the new store operations. Preserving the store route and both help contracts needs the host to select its help policy for the invoked namespace.
+The native builtin reached by omitting the alias still manages legacy folders and lacks the new store operations. These trials describe the released 3.52.9 host. Core `0d0cdf43` treats self-rendered help as passive so the same manifest can preserve the store route and both help contracts.

@@ -3,6 +3,7 @@ import path from 'node:path';
 import os from 'node:os';
 import { spawnSync } from 'node:child_process';
 import { builtinCommandNames } from './command.mjs';
+import { isV2Command } from './contract.mjs';
 import { parseDocument } from './ssss-documents.mjs';
 import { globalBrain, groupIdPattern, bucketFor, bucketName, storeRoot } from './store-paths.mjs';
 
@@ -136,13 +137,12 @@ export function scopedStoreEntries({ cwd = process.cwd(), node, groups, localOnl
     .sort((a, b) => groupOrder.indexOf(a.metadata.group) - groupOrder.indexOf(b.metadata.group))));
 }
 
-// Carry eligible names alongside the existing enumerable { scope, dir } shape.
 export function entryTargets(entries) {
   const targets = new Map();
   for (const entry of entries) {
     const key = `${entry.scope}:${entry.dir}`;
     if (!targets.has(key)) {
-      targets.set(key, Object.defineProperty({ scope: entry.scope, dir: entry.dir }, 'names', { value: new Set() }));
+      targets.set(key, { scope: entry.scope, dir: entry.dir, names: new Set() });
     }
     targets.get(key).names.add(entry.name);
   }
@@ -150,7 +150,10 @@ export function entryTargets(entries) {
 }
 
 export function storeCommandDirectories(cwd = process.cwd(), options = {}) {
-  return entryTargets(scopedStoreEntries({ ...options, cwd }));
+  // Core invokes these files with argv. Composition supplies the v2 context and risk gate.
+  const entries = scopedStoreEntries({ ...options, cwd }).filter(({ metadata, path: file }) =>
+    (metadata.risk === 'read' || metadata.risk === 'write') && !isV2Command(file));
+  return entryTargets(entries);
 }
 
 export function resolveStoreCommand(name, options = {}) {

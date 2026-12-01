@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
-import { fixture, packageRoot, put, snapshot } from './command-store-fixture.mjs';
+import { fixture, packageRoot, providerHostSkip, put, snapshot } from './command-store-fixture.mjs';
 
 const host = { host: true, overrides: { TR_COMMAND_NO_COMPILE: '1' } };
 const plugin = { ...host, namespace: 'composable-cli' };
@@ -20,7 +20,7 @@ test('composable-cli keeps its own namespace help', t => {
 });
 
 test('inactive composable-cli returns the same nested manifest help as active',
-  { todo: 'The host shares one help policy between the plugin namespace and its native alias' }, t => {
+  { skip: providerHostSkip }, t => {
     const f = fixture(t);
     f.discoverPlugin();
     const args = ['create', '--help'];

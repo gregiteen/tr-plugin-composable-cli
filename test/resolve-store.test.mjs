@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
-import { fixture, put, snapshot } from './command-store-fixture.mjs';
+import { fixture, providerHostSkip, put, snapshot } from './command-store-fixture.mjs';
 import { resolveCommand, getCommandTargets, shadowWarning } from '../src/resolve.mjs';
 import { resolveStoreCommand, storeCommandDirectories } from '../src/store.mjs';
 import { commandList } from '../src/command.mjs';
@@ -38,13 +38,48 @@ test('per-command node metadata applies to discovery and resolution independentl
   f.invoke(['create', 'limited', 'return 1;', '--node', 'cloud', '--node', 'laptop']);
   f.invoke(['create', 'open', 'return 0;']);
   const eligible = storeCommandDirectories(f.cwd);
-  assert.deepEqual(Object.keys(eligible[0]), ['scope', 'dir']);
+  assert.deepEqual(eligible, [{
+    scope: 'project',
+    dir: path.dirname(resolveStoreCommand('open', { cwd: f.cwd }).path),
+    names: new Set(['open']),
+  }]);
   assert.deepEqual(commandList(eligible).map(item => item.name), ['open']);
   assert.equal(resolveStoreCommand('limited', { cwd: f.cwd }).path, null);
   assert.equal(f.json(['show', 'limited'], { status: 1 }).ok, false);
   assert.ok(resolveStoreCommand('limited', { cwd: f.cwd, node: 'cloud' }).path);
   f.invoke(['update', 'limited', 'return 2;', '--node', 'mini']);
   assert.match(f.invoke(['read', 'limited']).stdout, /return 2/);
+});
+
+test('core dispatches store-only commands through the declared directory provider', { skip: providerHostSkip }, t => {
+  const f = fixture(t);
+  const pluginDir = path.join(f.root, 'plugin');
+  fs.mkdirSync(pluginDir);
+  for (const file of ['plugin.json', 'cli.mjs', 'src']) {
+    fs.cpSync(new URL(`../${file}`, import.meta.url), path.join(pluginDir, file), { recursive: true });
+  }
+  f.discoverPlugin(pluginDir);
+  const host = { host: true, overrides: { TR_PACKAGE_ROOT: undefined } };
+  f.invoke(['create', 'store-example', 'console.log(args.join(" "));', '--risk', 'read', '--description', 'Provider fixture'], host);
+  f.invoke(['create', 'store-other-node', 'throw Error("wrong node");', '--node', 'cloud'], host);
+  f.invoke(['create', 'store-gated', 'throw Error("missing risk gate");', '--risk', 'money'], host);
+  f.invoke(['create', 'store-v2', 'export const meta = { risk: "read" };\nexport default () => "uses v2 context";'], host);
+  const { scope: { project } } = f.json(['status'], host);
+  put(path.join(project, 'store-unregistered.mjs'), 'throw Error("unregistered source");');
+
+  const help = f.invoke(['--help'], { ...host, namespace: 'store-example' });
+  assert.match(help.stdout, /^total-recall store-example — Provider fixture\b/);
+  assert.ok(help.stdout.includes(path.join(project, 'store-example.mjs')));
+  assert.equal(help.stderr, '');
+  const result = f.invoke(['provider', 'dispatch'], { ...host, namespace: 'store-example' });
+  assert.equal(result.stdout, 'provider dispatch\n');
+  assert.equal(result.stderr, '');
+  for (const namespace of ['store-other-node', 'store-unregistered', 'store-gated', 'store-v2']) {
+    const hidden = f.invoke([], { ...host, namespace, status: 1 });
+    assert.match(hidden.stderr, new RegExp(`Unknown command: ${namespace}\\b`));
+  }
+  assert.equal(snapshot(path.join(f.cwd, '.agent')), null);
+  assert.equal(snapshot(path.join(f.home, '.agent/commands')), null);
 });
 
 test('scope order preserves legacy precedence and warns once when fallback is used', t => {

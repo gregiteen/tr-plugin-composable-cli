@@ -4,7 +4,7 @@ import path from 'node:path';
 import { builtinCommandNames } from './command.mjs';
 import { EXIT_CODES } from './contract.mjs';
 import { globalBrain } from './store-paths.mjs';
-import { directoryEntries, groupIds, legacyGroupDir, projectRoot, scopes, storeCommandDirectories } from './store.mjs';
+import { directoryEntries, entryTargets, groupIds, legacyGroupDir, projectRoot, scopedStoreEntries, scopes } from './store.mjs';
 
 let legacyNoticePrinted = false;
 
@@ -31,7 +31,7 @@ export function legacyCommandTargets({ cwd = process.cwd(), groupDirs = resolveG
 }
 
 export function getCommandTargets({ cwd = process.cwd(), groupDirs, node, reportLegacy = true } = {}) {
-  const store = storeCommandDirectories(cwd, { node, groups: groupDirs?.map(dir => path.basename(dir)) });
+  const store = entryTargets(scopedStoreEntries({ cwd, node, groups: groupDirs?.map(dir => path.basename(dir)) }));
   const legacy = legacyCommandTargets({ cwd, groupDirs });
   if (reportLegacy && legacy.some(({ dir }) => directoryEntries(dir)
     .some(({ name }) => name.endsWith('.mjs') && !name.endsWith('.test.mjs')))) noticeLegacy();

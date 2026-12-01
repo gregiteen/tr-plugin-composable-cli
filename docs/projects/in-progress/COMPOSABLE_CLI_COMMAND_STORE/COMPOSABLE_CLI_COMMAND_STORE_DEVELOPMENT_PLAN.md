@@ -6,4 +6,5 @@
 3. `migrate`. Tests: import from all legacy locations, collision report, legacy folder kept until every command resolves.
 4. `release` and `sync` with hash verification and `nodes` targeting.
 5. Wire core dispatch and instruction/catalog projections to the plugin's store resolver with a compilation path that avoids repository `.agent` writes. Verify legacy fallback and store dispatch on the Mac mini, then bump the version, follow the push protocol, and install on every node.
+   - Use a source checkout selected by `TR_PACKAGE_ROOT` to exercise the inactive-help and directory-provider integrations. Verify a direct store-only call from an isolated plugin directory and confirm that the allowlist excludes unregistered, other-node, and incompatible commands.
 6. Run `migrate` on the Mac mini, collect cloud-only commands into the home store, `release`, then `sync` and `migrate` on cloud and MacBook Pro; verify every JSN service command resolves on the cloud node before removing legacy folders. Update generated CLAUDE.md/AGENTS.md references.

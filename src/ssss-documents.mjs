@@ -4,13 +4,9 @@ import { createRequire } from 'node:module';
 import { randomUUID } from 'node:crypto';
 import { pathToFileURL } from 'node:url';
 import { assertStoreWrite, storeRoot } from './store-paths.mjs';
-const require = createRequire(import.meta.url);
-let source;
-if (process.env.TR_PACKAGE_ROOT) {
-  const root = path.resolve(process.env.TR_PACKAGE_ROOT);
-  if (JSON.parse(fs.readFileSync(path.join(root, 'package.json'), 'utf8')).name !== 'total-recall-brain') throw new Error('Invalid native Total Recall host');
-  source = path.join(root, 'src/core/plugin-document-store.mjs');
-} else source = require.resolve('total-recall-brain/src/core/plugin-document-store.mjs');
+import { resolveHostModule } from './host-package.mjs';
+
+const source = resolveHostModule('core/plugin-document-store.mjs');
 export const { pluginDocumentOperation, parseDocument, serializeDocument } = await import(pathToFileURL(source).href);
 export const { readRegisteredProjects } = await import(pathToFileURL(path.join(path.dirname(source), 'brain-registry.mjs')).href);
 const { FileLeaseStore } = await import(pathToFileURL(createRequire(source).resolve('@ssss/cli/leases')).href);

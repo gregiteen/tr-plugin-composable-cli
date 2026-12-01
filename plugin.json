@@ -29,6 +29,7 @@
     "command": "composable-cli",
     "alias": "command",
     "answers_help": true,
+    "command_directories": "src/store.mjs#storeCommandDirectories",
     "handler": "./cli.mjs",
     "subcommands": [
       {

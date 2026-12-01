@@ -7,7 +7,11 @@ import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
 
 const require = createRequire(import.meta.url);
-export const packageRoot = path.resolve(path.dirname(require.resolve('total-recall-brain/src/core/plugin-runner-child.mjs')), '../..');
+const pinnedHost = path.resolve(path.dirname(require.resolve('total-recall-brain/src/core/plugin-runner-child.mjs')), '../..');
+export const packageRoot = path.resolve(process.env.TR_PACKAGE_ROOT || pinnedHost);
+const hostSchema = JSON.parse(fs.readFileSync(path.join(packageRoot, 'metadata.plugin.schema.json'), 'utf8'));
+export const providerHostSkip = hostSchema.properties.cli.properties.command_directories ? false :
+  'Requires Total Recall core 2e7b97b0 or later. Set TR_PACKAGE_ROOT to a compatible checkout.';
 const cli = fileURLToPath(new URL('../cli.mjs', import.meta.url));
 
 function git(cwd, args) {
@@ -44,9 +48,9 @@ export function fixture(t) {
     return execution;
   }
 
-  function discoverPlugin() {
+  function discoverPlugin(dir = path.dirname(cli)) {
     fs.mkdirSync(env.TR_RUNTIME_PLUGINS_DIR, { recursive: true });
-    fs.symlinkSync(path.dirname(cli), path.join(env.TR_RUNTIME_PLUGINS_DIR, 'composable-cli'), 'dir');
+    fs.symlinkSync(dir, path.join(env.TR_RUNTIME_PLUGINS_DIR, 'composable-cli'), 'dir');
   }
 
   function json(args, options) {
