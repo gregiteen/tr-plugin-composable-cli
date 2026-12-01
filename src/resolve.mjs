@@ -63,10 +63,9 @@ export function detectShadow(name, { throwOnBuiltin = true } = {}) {
   return index > 0 ? { shadows: name, level: targets[index].scope } : { shadows: null, level: null };
 }
 
-export function shadowWarning(name, owner) {
+export function shadowWarning(name) {
   if (builtinCommandNames().has(name)) return builtinWarning(name);
-  const matches = matchingTargets(name);
-  const shadowed = matches[1] || (owner && matches.find(target => scopes.indexOf(target.scope) > scopes.indexOf(owner.scope)));
+  const shadowed = matchingTargets(name)[1];
   return shadowed ? `Warning: '${name}' exists in scope '${shadowed.scope}' but will be shadowed by a higher-priority scope.` : null;
 }
 

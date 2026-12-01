@@ -31,7 +31,7 @@ test('store CRUD, history, test execution and bundle operations leave repository
   assert.deepEqual(json('history', 'hello').versions, [1]);
   invoke('rollback', 'hello', '1');
   assert.match(invoke('read', 'hello').stdout, /return 1/);
-  assert.deepEqual(Object.keys(json('list')[0]), ['name', 'scope', 'path', 'description', 'risk']);
+  assert.deepEqual(Object.keys(json('list', '--paths')[0]), ['name', 'scope', 'path', 'description', 'risk']);
   const testFile = put(path.join(bucket, 'hello.test.mjs'), "import test from 'node:test'; test('pass', () => {});");
   assert.equal(json('test-path', 'hello').testFile, testFile);
   assert.equal(json('test', 'hello').ok, true);
@@ -42,7 +42,7 @@ test('store CRUD, history, test execution and bundle operations leave repository
   fs.mkdirSync(target);
   fs.copyFileSync(new URL('../plugin.json', import.meta.url), path.join(target, 'plugin.json'));
   assert.equal(json('promote', 'hello', '--to-plugin', target).ok, true);
-  for (const verb of ['migrate', 'release', 'sync']) assert.match(invoke(verb, '--help').stdout, /command (migrate|release|sync)/);
+  for (const verb of ['migrate', 'release', 'sync']) assert.match(invoke(verb, '--help').stdout, new RegExp(`Usage: total-recall composable-cli ${verb}\\b`));
   invoke('remove', 'hello');
   assert.equal(fs.existsSync(path.join(bucket, 'hello.mjs')), false);
 });

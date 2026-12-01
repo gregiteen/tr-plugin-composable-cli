@@ -16,11 +16,13 @@ import {
   commandUpdate,
   commandRemove,
   commandList,
+  builtinCommandNames,
+  COMMAND_NAME,
   safeCommandName,
 } from './src/command.mjs';
 import { writeRegistry, readRegistry, listHistory, rollback, snapshotForHistory } from './src/registry.mjs';
 import { getCommandTargets, legacyCommandTargets, noticeLegacy, shadowWarning } from './src/resolve.mjs';
-import { validateRisk } from './src/risk.mjs';
+import { ALL_RISKS } from './src/risk.mjs';
 import { EXIT_CODES } from './src/contract.mjs';
 import fs from 'node:fs';
 import { buildCliLibrary } from './src/library.mjs';
@@ -30,6 +32,7 @@ import { assertOutsideRepoAgent, assertStoreWrite, atomicStoreWrite, bucketFor, 
 import { groupIds, legacyGroupDir, projectIdentity, projectRoot, resolveStoreCommand } from './src/store.mjs';
 import { migrateCommands } from './src/migrate.mjs';
 import { releaseCommands, syncCommands } from './src/release.mjs';
+import { nativeCommands, nativeList, parseNativeCommand, printCommandHelp, printPluginOperationHelp, usageError } from './src/native-command.mjs';
 
 function resolveCommandsDir() {
   const project = projectIdentity();
@@ -134,20 +137,12 @@ const IMPLEMENTED = {
     const owner = detectScope(args);
     const { scope } = owner;
 
-    // Shadow detection: refuse built-in names, warn on scope shadowing
-    const warning = shadowWarning(name, owner);
-    if (warning && warning.startsWith("'")) {
-      // Built-in — refuse
-      const err = new Error(warning);
-      err.exitCode = EXIT_CODES.USAGE;
-      throw err;
-    }
+    const warning = shadowWarning(name);
     if (warning) {
       console.error(warning);
     }
     const dir = writeDir(owner, name);
     const nodes = readNodes(args.slice(1));
-    validateRisk(risk);
 
     const commandPath = commandCreate({
       name,
@@ -194,7 +189,6 @@ const IMPLEMENTED = {
     const owner = detectScope(args);
     const dir = writeDir(owner, name);
     const nodes = readNodes(args.slice(2));
-    if (risk !== undefined) validateRisk(risk);
     const previous = commandRead(name, dir);
 
     // Snapshot current version before updating
@@ -242,10 +236,11 @@ const IMPLEMENTED = {
 
   list: async (args) => {
     const json = args.includes('--json');
-    const targets = getCommandTargets({ cwd: process.cwd() });
+    const targets = getCommandTargets({ cwd: process.cwd() })
+      .filter(target => !args.includes('--global') || target.scope === 'global');
     const items = commandList(targets);
     if (json) {
-      console.log(JSON.stringify(items));
+      console.log(JSON.stringify(args.includes('--paths') ? items : await nativeList(items, COMMAND_NAME)));
     } else {
       if (!items.length) {
         console.log('No custom commands found.');
@@ -426,39 +421,48 @@ const IMPLEMENTED = {
 
 const STORE_MUTATIONS = new Set(['create', 'update', 'remove', 'rollback', 'migrate', 'release', 'sync']);
 
-export async function run(argv = [], dependencies = {}) {
-  const args = Array.isArray(argv) ? argv.slice(3) : [];
-  const sub = args[0] || 'status';
-  const json = args.includes('--json');
-
-  if (sub === 'status' || args.includes('--help') || args.includes('-h') || sub === 'help') {
-    if (args.includes('--help') || args.includes('-h') || sub === 'help') {
-      console.log(`
-  total-recall composable-cli — Dynamic agent command composition engine
-
-  Usage:
-    total-recall composable-cli status [--json]
-    total-recall composable-cli library [--plugin <id>] [--json]
-    total-recall composable-cli create <name> "<code>" [--global] [--description "…"] [--risk <class>] [--node <id> …]
-    total-recall composable-cli read <name> [--global]
-    total-recall composable-cli update <name> "<code>" [--global] [--description "…"] [--risk <class>] [--node <id> …]
-    total-recall composable-cli remove <name> [--global]
-    total-recall composable-cli list [--global] [--json]
-    total-recall composable-cli show <name> [--global]
-    total-recall composable-cli history <name> [--global]
-    total-recall composable-cli rollback <name> [--version <n>] [--global]
-    total-recall composable-cli test <name> [--global|--group <id>] [--json]
-    total-recall composable-cli test-path <name> [--global|--group <id>] [--json]
-    total-recall composable-cli promote <name> --to-plugin <dir>
-    total-recall command migrate [--dry-run] [--remove-legacy] [--json]
-    total-recall command release [--json]
-    total-recall command sync <bundle> [--node <id>] [--sha256 <digest>] [--json]
-
-  Or use the primary verb:
-    total-recall command <create|read|update|remove|list|…>
-`);
+function validateNativeCommand({ sub, name, code, named }) {
+  const riskIndex = named.indexOf('--risk');
+  const risk = riskIndex >= 0 ? named[riskIndex + 1] : undefined;
+  if (risk !== undefined && !ALL_RISKS.has(risk)) {
+    throw usageError(`--risk must be one of ${[...ALL_RISKS].join(', ')}`);
+  }
+  if (!name && sub !== 'list') throw new Error(`Missing command name.\nUsage: total-recall command ${sub} <name> [--global]`);
+  if (name && !COMMAND_NAME.test(name)) throw usageError('Command name must be lowercase kebab-case (1–64 characters)');
+  if (sub === 'create' && builtinCommandNames().has(name)) {
+    throw usageError(`${shadowWarning(name)} Choose another name.`);
+  }
+  if (sub === 'create') {
+    for (const [flag, subject] of [['--config-for-skill', 'skill id'], ['--from-plugin', 'plugin directory']]) {
+      const i = named.indexOf(flag);
+      if (i < 0) continue;
+      if (!named[i + 1] || named[i + 1].startsWith('--')) throw new Error(`Missing ${subject} after ${flag}`);
+      if (flag === '--config-for-skill' && named.includes('--global')) {
+        throw new Error('Repo-layer config commands belong to one repository; omit --global');
+      }
       return;
     }
+  }
+  if ((sub === 'create' || sub === 'update') && !code) {
+    throw new Error(`Missing code snippet for the command.\nUsage: total-recall command ${sub} <name> "<code>" [--global]`);
+  }
+}
+
+export async function run(argv = [], dependencies = {}) {
+  const raw = Array.isArray(argv) ? argv.slice(3) : [];
+  const invocation = parseNativeCommand(raw);
+  const { sub } = invocation;
+  const hasOperation = sub === 'status' || Object.hasOwn(IMPLEMENTED, sub);
+  const useNative = nativeCommands.has(sub) || !hasOperation;
+  const args = useNative ? invocation.args : raw.slice(1);
+  const json = raw.includes('--json');
+  const help = raw.includes('--help') || raw.includes('-h');
+
+  if (!sub || sub === '--help' || sub === '-h') return printCommandHelp();
+  if (help && !useNative) return printPluginOperationHelp(sub, args);
+  if (help && invocation.name !== '--help' && invocation.name !== '-h') return printCommandHelp();
+
+  if (sub === 'status') {
     const status = {
       plugin: 'composable-cli',
       implemented: ['status', ...Object.keys(IMPLEMENTED)],
@@ -477,34 +481,35 @@ export async function run(argv = [], dependencies = {}) {
     return;
   }
 
-  if (Object.hasOwn(IMPLEMENTED, sub)) {
-    try {
-      const execute = () => IMPLEMENTED[sub](args.slice(1), dependencies);
-      const leased = STORE_MUTATIONS.has(sub) && !(sub === 'migrate' && args.includes('--dry-run'));
-      const result = await (leased ? withCommandStoreLease(execute) : execute());
-      // The legacy host compiler writes repository state without discovering store commands.
-      if (MUTATIONS.has(sub) && dependencies.compile) await compileCommandMutation(args.slice(1), dependencies);
-      if (sub === 'promote') console.log(json ? JSON.stringify({ ok: true, ...result }) : `Promoted '${result.name}' to ${result.plugin} (${result.handler})`);
-      if (sub === 'migrate') {
-        if (json) console.log(JSON.stringify({ ok: result.errors.length === 0, ...result }));
-        else {
-          console.log(`${result.dryRun ? 'Dry run: ' : ''}${result.imported} import(s), ${result.skipped} skip(s), ${result.conflicts.length} conflict(s), ${result.removed.length} legacy folder(s) removed.`);
-          for (const conflict of result.conflicts) console.log(`Conflict: ${conflict.path} — kept ${conflict.kept}, archived ${conflict.archived}`);
-          for (const error of result.errors) console.error(`${error.path}: ${error.error}`);
-        }
-      }
-      if (sub === 'release') console.log(json ? JSON.stringify({ ok: true, ...result }) : `Wrote ${result.commands} command(s) to ${result.bundle} (SHA-256 ${result.bundle_sha256}, published: false)`);
-      if (sub === 'sync') console.log(json ? JSON.stringify({ ok: true, ...result }) : `Installed ${result.installed} released command(s) for ${result.node}`);
-    } catch (err) {
-      if (json) console.log(JSON.stringify({ ok: false, error: err.message }));
-      else console.error(`Error: ${err.message}`);
-      process.exitCode = err.exitCode || 1;
+  try {
+    if (useNative) validateNativeCommand(invocation);
+    if (!hasOperation) {
+      console.error(`Unknown action: ${sub}`);
+      await printCommandHelp();
+      process.exitCode = EXIT_CODES.ERROR;
+      return;
     }
-    return;
+    const execute = () => IMPLEMENTED[sub](args, dependencies);
+    const leased = STORE_MUTATIONS.has(sub) && !(sub === 'migrate' && args.includes('--dry-run'));
+    const result = await (leased ? withCommandStoreLease(execute) : execute());
+    // The legacy host compiler writes repository state without discovering store commands.
+    if (MUTATIONS.has(sub) && dependencies.compile) await compileCommandMutation(args, dependencies);
+    if (sub === 'promote') console.log(json ? JSON.stringify({ ok: true, ...result }) : `Promoted '${result.name}' to ${result.plugin} (${result.handler})`);
+    if (sub === 'migrate') {
+      if (json) console.log(JSON.stringify({ ok: result.errors.length === 0, ...result }));
+      else {
+        console.log(`${result.dryRun ? 'Dry run: ' : ''}${result.imported} import(s), ${result.skipped} skip(s), ${result.conflicts.length} conflict(s), ${result.removed.length} legacy folder(s) removed.`);
+        for (const conflict of result.conflicts) console.log(`Conflict: ${conflict.path} — kept ${conflict.kept}, archived ${conflict.archived}`);
+        for (const error of result.errors) console.error(`${error.path}: ${error.error}`);
+      }
+    }
+    if (sub === 'release') console.log(json ? JSON.stringify({ ok: true, ...result }) : `Wrote ${result.commands} command(s) to ${result.bundle} (SHA-256 ${result.bundle_sha256}, published: false)`);
+    if (sub === 'sync') console.log(json ? JSON.stringify({ ok: true, ...result }) : `Installed ${result.installed} released command(s) for ${result.node}`);
+  } catch (err) {
+    if (json) console.log(JSON.stringify({ ok: false, error: err.message }));
+    else console.error(`Error: ${err.message}`);
+    process.exitCode = err.exitCode || 1;
   }
-
-  console.error(`Composable CLI: "${sub}" is not implemented.`);
-  process.exitCode = 2;
 }
 
 export default run;

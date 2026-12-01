@@ -10,4 +10,4 @@ Every registered command lives in one composable-cli-owned store, is authored an
 4. `total-recall command release` publishes the store as a hash-pinned bundle; `total-recall command sync` on a node installs the bundle read-only and verifies every hash. Registering on a non-home node works locally and is flagged as unreleased.
 5. `total-recall command migrate` imports every legacy location on the node it runs on (project `.agent/commands`, group dirs, `~/.agent/commands`, `integrations/`), keeps the newest version when names collide and reports the conflict, and removes a legacy folder only after the store resolves every command it held.
 6. Until a node is migrated, resolution falls back to legacy folders so production services never lose a command. Zero downtime.
-7. Help, `--json`, exit codes and the risk gate behave exactly as before.
+7. Restore the native `command` help, list JSON items and exit codes at the alias. Refuse the host's built-in names with the original usage message and exit code. Warn on the second existing shadow match and preserve the risk gate.

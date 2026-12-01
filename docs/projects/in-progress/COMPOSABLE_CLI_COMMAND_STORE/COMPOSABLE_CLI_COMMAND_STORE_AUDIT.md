@@ -9,6 +9,7 @@
 - **A-3 Registered commands never ship with code.** `cli_command` is `tenant_private`, which is excluded from template and sale exports. Only core built-ins and plugin-manifest commands travel with scaffolds and bricks.
 - **A-4 Inventory (2026-12-01).** Mac mini: festech-modular 4, festech.live 4, gro-crm 11, portfolio-site 4 plus `reports/`, total-recall 1, `~/.agent/commands` 7 plus `reports/`. Cloud: `/root/.agent/commands` 10 (including `jsn-app-state` and `web-fetch`, absent on the Mac mini); deployed copies in `/opt/jsn`, `/opt/festech-live`, `/opt/portfolio-site*`, `/opt/portfolio-jobagents-current`. Production JSN services rely on `mail-poll`, `mail-send`, `refresh-leads`, `tailor`, `career-monitor`, `check-inbox`, `ingest-resumes`, `application-agents` and `search-watchdog`.
 - **A-5 No release path for commands.** A command registered on one node exists only there; the same command has diverged between the Mac mini and the cloud node.
+- **A-6 Native command compatibility at `b6e0129`.** The alias accepts the core built-in `doctor` and substitutes plugin help, list JSON, and input exits for the native contract. The new shadow check also warns for a single existing match.
 
 ## Decision
 

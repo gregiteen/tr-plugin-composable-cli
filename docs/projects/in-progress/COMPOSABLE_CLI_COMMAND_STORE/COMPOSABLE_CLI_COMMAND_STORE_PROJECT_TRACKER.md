@@ -4,6 +4,7 @@
 - [x] Metadata resolution with legacy fallback (plan 2). Verified in `test/resolve-store.test.mjs`.
 - [x] `migrate` (plan 3). Verified in `test/migrate.test.mjs`.
 - [x] `release` and `sync` (plan 4). Verified in `test/release-sync.test.mjs` and through the native CLI in `test/compile.test.mjs`.
+- [x] Restore native CLI help, list JSON, input exits, built-in refusal and the two-match shadow warning. Verified in `test/native-command-compatibility.test.mjs`.
 - [ ] Core `composedCommandDirectories` and `commandScopeDirectories` consume `storeCommandDirectories` in Total Recall (blocks plan 5)
 - [ ] Gates, release, install on every node (plan 5)
 - [ ] Fleet migration and cloud service verification (plan 6)
@@ -16,3 +17,7 @@
 - `2026-12-01T01:02Z` | Codex | Recovered the timeout session's edits onto `composable-cli-command-store`. Added the `command` alias and verified native management, including no repository `.agent` writes, with temporary homes and stores. |
 - `2026-12-01T01:04Z` | Codex | `npm test` passed 64 tests with 0 failures and 0 skips using the checkout's installed Total Recall 3.52.9. `total-recall code-quality plugin-check` passed. |
 - `2026-12-01T01:05Z` | Codex | `npm run validate` exited 0. Counts were 24/24 engine fixtures, 12/12 runtime, 8/8 operation regression, 9/9 asset pointer, 7/7 extension registry, 12/12 semantic/multilingual, 128/128 kernel/adapter/UI, 42/42 bundle/provisioning, 17/17 CLI smoke, 24/24 HTTP and 24/24 bridge. Release, sync and migration tests used fixtures only. |
+- `2026-12-01T01:09Z` | Codex | The goal audit found native compatibility regressions at `b6e0129`. Recorded the fix against PRD requirement 7 and checked the native handler, alias transport, built-in registry and list projection in the installed host package. |
+- `2026-12-01T01:11Z` | Codex | Ran the new native CLI regression suite against the `b6e0129` implementation. Node reported 11 tests, 0 passes and 11 failures. |
+- `2026-12-01T01:13Z` | Codex | Reused the host's help, built-in inventory and command description reader. Restored list JSON, native input exits and the second-match warning. The same focused suite reported 11 tests and 11 passes. The Home panel requests the separate path-bearing view with `--paths`. |
+- `2026-12-01T01:15Z` | Codex | `npm test` passed 75 of 75 tests with 0 failures, cancellations or skips. `npm run validate` exited 0 with 307 of 307 counted checks passed across the same eleven suites listed above. `total-recall code-quality plugin-check` passed. All command exercises used isolated fixtures. |

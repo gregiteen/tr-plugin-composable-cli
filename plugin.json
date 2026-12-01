@@ -28,6 +28,7 @@
   "cli": {
     "command": "composable-cli",
     "alias": "command",
+    "answers_help": true,
     "handler": "./cli.mjs",
     "subcommands": [
       {
@@ -58,7 +59,10 @@
       {
         "name": "list",
         "description": "List all custom commands in scope",
-        "effect": "read"
+        "effect": "read",
+        "args": [
+          { "name": "paths", "flag": "--paths", "type": "boolean", "label": "List each source file in JSON" }
+        ]
       },
       {
         "name": "show",

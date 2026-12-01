@@ -4,8 +4,9 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import { spawn } from 'node:child_process';
 import { EXIT_CODES } from './contract.mjs';
 import { assertOutsideRepoAgent, assertStoreWrite, atomicStoreWrite, storeRoot } from './store-paths.mjs';
+import { CLI_COMMANDS } from './native-command.mjs';
 
-const COMMAND_NAME = /^[a-z][a-z0-9-]{0,63}$/;
+export const COMMAND_NAME = /^[a-z][a-z0-9-]{0,63}$/;
 export const RISKS = new Set(['read', 'write', 'money', 'dns-cert', 'production-deploy', 'secret-revoke']);
 
 export function safeCommandName(name) {
@@ -25,6 +26,7 @@ export function isSafeRelativePath(p) {
 
 export function builtinCommandNames() {
   return new Set([
+    ...Object.keys(CLI_COMMANDS),
     'help',
     'version',
     'status',
@@ -313,7 +315,7 @@ export function commandList(targets = []) {
   const results = [];
   for (const t of targets) {
     if (fs.existsSync(t.dir)) {
-      const files = fs.readdirSync(t.dir).filter((f) => f.endsWith('.mjs') && !f.endsWith('.test.mjs'));
+      const files = fs.readdirSync(t.dir).filter((f) => f.endsWith('.mjs') && !f.endsWith('.test.mjs')).sort();
       for (const f of files) {
         const fullPath = path.join(t.dir, f);
         const name = f.replace(/\.mjs$/, '');

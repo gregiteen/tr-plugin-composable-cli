@@ -13,7 +13,7 @@ operations: [list]
 data:
   - list:/*/name
   - list:/*/scope
-  - list:/*/path
+  - list:/*/shadows
   - list:/*/description
   - list:/*/risk
 panel: home
@@ -31,11 +31,11 @@ code{font-family:var(--typography-code-font-family)}
 </style>
 <h2>Composed commands</h2>
 <p><span data-design-component="risk-badge">read</span> Every composed command you can run here, nearest scope first: project, then each group this project belongs to, then global.</p>
-<p>Run <code>total-recall composable-cli list --json</code>. The CmdSmith Home shows this list with a scope filter.</p>
+<p>Run <code>total-recall composable-cli list --json</code> for the effective commands and their shadowed scopes. Add <code>--paths</code> to see each source file, as in the Home panel.</p>
 <dl data-design-component="field-list">
 <dt>name</dt><dd>The verb you type after <code>total-recall</code>.</dd>
 <dt>scope</dt><dd><code>project</code>, <code>group</code> or <code>global</code>.</dd>
-<dt>path</dt><dd>The command's source file.</dd>
+<dt>shadows</dt><dd>The scopes of lower-priority matches.</dd>
 <dt>description</dt><dd>The command's one-line purpose, or null when none was given.</dd>
 <dt>risk</dt><dd>The declared risk class: <code>read</code>, <code>write</code>, <code>money</code>, <code>dns-cert</code>, <code>production-deploy</code> or <code>secret-revoke</code>. Null when undeclared.</dd>
 </dl>
