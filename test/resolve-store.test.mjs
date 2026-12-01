@@ -82,6 +82,20 @@ test('core dispatches store-only commands through the declared directory provide
   assert.equal(snapshot(path.join(f.home, '.agent/commands')), null);
 });
 
+test('store-only skill-config commands use the running host runtime', { skip: providerHostSkip }, t => {
+  const f = fixture(t);
+  f.discoverPlugin();
+  const agent = path.join(f.cwd, '.agent');
+  put(path.join(agent, 'skills/quality/core/config.schema.json'), '{"type":"object","properties":{}}');
+  const before = snapshot(agent);
+  const host = { host: true };
+  f.invoke(['create', 'quality', '--config-for-skill', 'quality'], host);
+  const help = f.invoke(['help'], { ...host, namespace: 'quality' });
+  assert.match(help.stdout, /total-recall quality config/);
+  assert.equal(help.stderr, '');
+  assert.deepEqual(snapshot(agent), before);
+});
+
 test('scope order preserves legacy precedence and warns once when fallback is used', t => {
   const f = fixture(t);
   f.selectEnvironment();

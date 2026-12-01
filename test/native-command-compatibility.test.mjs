@@ -81,6 +81,12 @@ test('plugin JSON keeps its validation exits, errors, and unfiltered list', t =>
 
 test('native JSON mutations keep their original success output and source handling', t => {
   const baseline = fixture(t);
+  // A bundled host discovers the scaffold plugin even with an empty global plugin directory.
+  const unaliased = JSON.parse(fs.readFileSync(new URL('../plugin.json', import.meta.url), 'utf8'));
+  delete unaliased.cli.alias;
+  const baselinePlugin = path.join(baseline.root, 'unaliased-plugin');
+  put(path.join(baselinePlugin, 'plugin.json'), JSON.stringify(unaliased));
+  baseline.discoverPlugin(baselinePlugin);
   const f = fixture(t);
   f.discoverPlugin();
   const oldDir = path.join(baseline.home, '.agent/commands');

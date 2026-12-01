@@ -5,6 +5,7 @@ import { spawn } from 'node:child_process';
 import { EXIT_CODES } from './contract.mjs';
 import { assertOutsideRepoAgent, assertStoreWrite, atomicStoreWrite, storeRoot } from './store-paths.mjs';
 import { CLI_COMMANDS } from './native-command.mjs';
+import { resolveHostModule } from './host-package.mjs';
 
 export const COMMAND_NAME = /^[a-z][a-z0-9-]{0,63}$/;
 export const RISKS = new Set(['read', 'write', 'money', 'dns-cert', 'production-deploy', 'secret-revoke']);
@@ -193,6 +194,7 @@ export function generateSkillConfigCommand(skillId, name, commandsDir, options =
   fs.mkdirSync(commandsDir, { recursive: true });
   if (fs.existsSync(commandPath)) throw new Error(`Command '${name}' already exists`);
 
+  const fallbackModule = pathToFileURL(resolveHostModule('cli/skill-config.mjs')).href;
   const content = `// Generated repo-layer config command for skill ${skillId}; the contract is .agent/skills/${skillId}/core/config.schema.json.
 import fs from 'node:fs';
 import path from 'node:path';
@@ -200,13 +202,23 @@ import { pathToFileURL } from 'node:url';
 
 const skillId = ${JSON.stringify(skillId)};
 const name = ${JSON.stringify(name)};
+const fallbackModule = ${JSON.stringify(fallbackModule)};
+
+function configModule(repoRoot) {
+  try {
+    const bin = fs.realpathSync(process.argv[1]);
+    const runtime = path.join(path.dirname(bin), '..', 'src', 'cli', 'skill-config.mjs');
+    if (path.basename(bin) === 'total-recall.mjs' && fs.existsSync(runtime)) return pathToFileURL(runtime).href;
+  } catch { /* Direct callers can use the project or generating package. */ }
+  const projectModule = path.join(repoRoot, '.agent', 'skills', 'total-recall', 'src', 'cli', 'skill-config.mjs');
+  return fs.existsSync(projectModule) ? pathToFileURL(projectModule).href : fallbackModule;
+}
 
 export async function run(argv = process.argv) {
   const cwd = process.cwd();
   const schema = path.join('.agent', 'skills', skillId, 'core', 'config.schema.json');
   const repoRoot = fs.existsSync(path.join(cwd, schema)) ? cwd : ${JSON.stringify(repoRoot)};
-  const candidate = path.join(repoRoot, '.agent', 'skills', 'total-recall', 'src', 'cli', 'skill-config.mjs');
-  const { runSkillConfig } = await import(pathToFileURL(candidate).href);
+  const { runSkillConfig } = await import(configModule(repoRoot));
   return runSkillConfig(skillId, argv.slice(3), { repoRoot, prefix: 'total-recall ' + name });
 }
 `;

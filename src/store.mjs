@@ -1,57 +1,20 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import os from 'node:os';
-import { spawnSync } from 'node:child_process';
 import { builtinCommandNames } from './command.mjs';
 import { isV2Command } from './contract.mjs';
 import { parseDocument } from './ssss-documents.mjs';
-import { globalBrain, groupIdPattern, bucketFor, bucketName, storeRoot } from './store-paths.mjs';
+import { globalAgentDir, globalBrain, groupIdPattern, bucketFor, bucketName, storeRoot } from './store-paths.mjs';
+import { brainProjectId, projectIdentity, projectRoot } from './project-identity.mjs';
 
 export { storeRoot, bucketFor, assertOutsideRepoAgent } from './store-paths.mjs';
+export { brainProjectId, projectIdentity, projectRoot } from './project-identity.mjs';
 export const commandNamePattern = /^[a-z][a-z0-9-]{0,63}$/;
 export const scopes = ['project', 'group', 'global'];
 
 export function directoryEntries(dir) {
   try { return fs.readdirSync(dir, { withFileTypes: true }).sort((a, b) => a.name.localeCompare(b.name)); }
   catch (error) { if (error.code === 'ENOENT') return []; throw error; }
-}
-
-export function projectRoot(cwd = process.cwd()) {
-  const git = spawnSync('git', ['rev-parse', '--show-toplevel'], { cwd, encoding: 'utf8' });
-  if (git.status === 0) return git.stdout.trim();
-  let dir = path.resolve(cwd);
-  while (dir !== path.dirname(dir)) {
-    if (fs.existsSync(path.join(dir, '.agent/skills/total-recall/config/brain.json'))) return dir;
-    dir = path.dirname(dir);
-  }
-  return path.resolve(cwd);
-}
-
-export function brainProjectId(root) {
-  try {
-    const id = JSON.parse(fs.readFileSync(path.join(root, '.agent/skills/total-recall/config/brain.json'), 'utf8')).project_id;
-    return typeof id === 'string' && id.trim() ? id : null;
-  } catch { return null; }
-}
-
-export function projectIdentity(cwd = process.cwd()) {
-  const root = projectRoot(cwd);
-  const git = spawnSync('git', ['remote', 'get-url', 'origin'], { cwd: root, encoding: 'utf8' });
-  if (git.status === 0) {
-    const remote = git.stdout.trim();
-    let identity;
-    if (/^[a-z][a-z\d+.-]*:\/\//i.test(remote)) {
-      try {
-        const url = new URL(remote);
-        identity = url.host && url.host.toLowerCase() + url.pathname;
-      } catch { /* Fall back to the brain ID for an invalid origin. */ }
-    } else {
-      const match = /^(?:[^@/]+@)?([^:/]+):\/?(.+)$/.exec(remote);
-      if (match) identity = `${match[1].toLowerCase()}/${match[2]}`;
-    }
-    if (identity) return identity.replace(/\/+$/, '').replace(/\.git$/, '');
-  }
-  return brainProjectId(root);
 }
 
 export function nodeId(explicit) {
@@ -79,7 +42,7 @@ export function groupIds(cwd, identity = projectIdentity(cwd)) {
 }
 
 export function legacyGroupDir(id) {
-  return path.join(globalBrain(), '../../commands/groups', id);
+  return path.join(globalAgentDir(), 'commands', 'groups', id);
 }
 
 export function releasedGeneration(root = storeRoot()) {

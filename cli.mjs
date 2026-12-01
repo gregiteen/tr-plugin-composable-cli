@@ -35,8 +35,7 @@ import { releaseCommands, syncCommands } from './src/release.mjs';
 import { isNativeCommandInvocation, nativeCommands, nativeList, parseNativeCommand, printCommandHelp, printPluginOperationHelp, usageError } from './src/native-command.mjs';
 
 function resolveCommandsDir() {
-  const project = projectIdentity();
-  return project ? bucketFor({ scope: 'project', project }) : null;
+  return bucketFor({ scope: 'project', project: projectIdentity() });
 }
 
 function detectScope(args) {
@@ -54,9 +53,6 @@ function detectScope(args) {
 
 function writeDir(owner, name) {
   safeCommandName(name);
-  if (owner.scope === 'project' && !owner.project) {
-    throw new Error('Project commands require a Git origin or a Total Recall project_id');
-  }
   const dir = bucketFor(owner);
   for (const suffix of ['.mjs', '.md']) assertStoreWrite(path.join(dir, name + suffix));
   return dir;
@@ -72,7 +68,7 @@ function readDir(owner, name, suffix = '.mjs') {
     noticeLegacy();
     return legacy.dir;
   }
-  const dir = owner.scope === 'project' && !owner.project ? path.join(projectRoot(), '.agent/commands') : bucketFor(owner);
+  const dir = bucketFor(owner);
   if (fs.existsSync(path.join(dir, name + suffix))) {
     throw new Error(`Custom command '${name}' does not exist in ${dir}.`);
   }

@@ -3,12 +3,16 @@ import os from 'node:os';
 import path from 'node:path';
 import { createHash, randomUUID } from 'node:crypto';
 
-const agentSuffix = path.join('.agent', 'skills', 'total-recall');
 export const groupIdPattern = /^[a-zA-Z0-9][a-zA-Z0-9_-]{0,127}$/;
 export const sha256 = content => createHash('sha256').update(content).digest('hex');
 
+export function globalAgentDir() {
+  // Match core's local-config.mjs, including the isolated test runner.
+  return path.resolve(process.env.AGENT_DIR || process.env._TR_TEST_AGENT_DIR || path.join(os.homedir(), '.agent'));
+}
+
 export function globalBrain() {
-  return path.join(fs.realpathSync(os.homedir()), agentSuffix);
+  return path.join(globalAgentDir(), 'skills', 'total-recall');
 }
 
 function inside(root, file) {
@@ -33,21 +37,27 @@ function withinGitCheckout(dir) {
   return false;
 }
 
+function isRepositoryAgent(dir) {
+  const parent = path.dirname(dir);
+  if (withinGitCheckout(parent) || withinGitCheckout(physicalPath(parent))) return true;
+  try {
+    const config = JSON.parse(fs.readFileSync(path.join(dir, 'skills/total-recall/config/brain.json'), 'utf8'));
+    return typeof config?.project_id === 'string' && config.project_id.trim() !== '';
+  } catch {
+    return false;
+  }
+}
+
 export function assertOutsideRepoAgent(file) {
   const absolute = path.resolve(file);
   const physical = physicalPath(absolute);
-  const home = fs.realpathSync(os.homedir());
-  const globalAgent = path.join(home, '.agent');
-  const inputHome = os.homedir();
-  const lexical = inside(inputHome, absolute) ? path.resolve(home, path.relative(inputHome, absolute)) : absolute;
-  for (const candidate of [lexical, physical]) {
-    let current = candidate;
-    while (current !== path.dirname(current)) {
+  const globalAgent = physicalPath(globalAgentDir());
+  for (const candidate of new Set([absolute, physical])) {
+    for (let current = candidate; current !== path.dirname(current); current = path.dirname(current)) {
       if (path.basename(current).toLowerCase() === '.agent' &&
-          (current !== globalAgent || withinGitCheckout(home))) {
+          (physicalPath(current) !== globalAgent || isRepositoryAgent(current))) {
         throw new Error(`Refusing to write under a repository .agent directory: ${file}`);
       }
-      current = path.dirname(current);
     }
   }
   return physical;
@@ -61,9 +71,7 @@ export function storeRoot() {
     (process.env.TR_PLUGIN_STATE_DIR && path.join(process.env.TR_PLUGIN_STATE_DIR, 'commands'));
   if (configured) {
     const absolute = path.resolve(configured);
-    const home = os.homedir();
-    const logical = inside(home, absolute) ? path.resolve(fs.realpathSync(home), path.relative(home, absolute)) : absolute;
-    const target = inside(logicalBrain, logical) ? path.join(brain, path.relative(logicalBrain, logical)) : logical;
+    const target = inside(logicalBrain, absolute) ? path.join(brain, path.relative(logicalBrain, absolute)) : absolute;
     if (inside(brain, target)) {
       try { if (assertOutsideRepoAgent(target) === target) return target; }
       catch { /* An invalid override does not change the default store. */ }

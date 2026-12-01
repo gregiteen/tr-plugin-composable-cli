@@ -3,7 +3,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { builtinCommandNames } from './command.mjs';
 import { EXIT_CODES } from './contract.mjs';
-import { globalBrain } from './store-paths.mjs';
+import { globalAgentDir, globalBrain } from './store-paths.mjs';
 import { directoryEntries, entryTargets, groupIds, legacyGroupDir, projectRoot, scopedStoreEntries, scopes } from './store.mjs';
 
 let legacyNoticePrinted = false;
@@ -23,7 +23,7 @@ export function legacyCommandTargets({ cwd = process.cwd(), groupDirs = resolveG
   return [
     { scope: 'project', dir: path.join(root, '.agent/commands') },
     ...groupDirs.map(dir => ({ scope: 'group', dir })),
-    { scope: 'global', dir: path.join(globalBrain(), '../../commands') },
+    { scope: 'global', dir: path.join(globalAgentDir(), 'commands') },
     { scope: 'global', dir: path.join(root, '.agent/skills/total-recall/integrations') },
     { scope: 'global', dir: path.join(globalBrain(), 'integrations') },
   ].filter(({ dir }, i, all) => fs.statSync(dir, { throwIfNoEntry: false })?.isDirectory() &&

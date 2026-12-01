@@ -56,7 +56,9 @@ export default async function main(args, { tr, json, dryRun, log }) { ... }
 Commands of class `money`, `dns-cert`, `production-deploy`, or `secret-revoke` require `--yes` to execute. Without `--yes`, they print a plan and exit 3.
 
 ### Registry
-The command store is `~/.agent/skills/total-recall/plugin-state/composable-cli/commands/`. Each command has a sibling `cli_command` SSSS document (`<name>.md`) with its project or group, risk, version, and optional node targets. Add a repeatable `--node <id>` when creating or updating a command. Without node targets, the command is eligible everywhere. Tests, history and SSSS state live in the store.
+The command store is `<global agent directory>/skills/total-recall/plugin-state/composable-cli/commands/`. Each command has a sibling `cli_command` SSSS document (`<name>.md`) with its project or group, risk, version, and optional node targets. Add a repeatable `--node <id>` when creating or updating a command. Without node targets, the command is eligible everywhere. Tests, history, background reports and SSSS state live in the store.
+
+Project commands match the checkout's Git origin or Total Recall project ID. If both are absent, the command belongs to that project's canonical path. Background reports live in the command owner's `reports/` directory.
 
 Set the plugin's `homeNode` configuration to the home node ID. Registrations on other nodes remain locally available and carry `released: false`.
 

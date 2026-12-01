@@ -35,7 +35,7 @@ total-recall command release [--json]
 total-recall command sync <bundle> [--node <id>] [--sha256 <digest>] [--json]
 ```
 
-The composable-cli plugin-state directory holds the shared store, including SSSS records and history. Project commands match the normalized Git origin or the brain's project ID. Set repeatable `--node <id>` flags on create or update to limit visibility.
+The composable-cli plugin-state directory holds the shared store, including SSSS records, history and background reports. Project commands match the normalized Git origin, then the brain's project ID, then the project's canonical path. Set repeatable `--node <id>` flags on create or update to limit visibility.
 
 `total-recall composable-cli list --json` includes the source file for each match. `total-recall command list --json` returns one row per effective command with its shadowed scopes. Native command failures send diagnostics to stderr even when `--json` is set.
 

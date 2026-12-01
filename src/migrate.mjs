@@ -5,12 +5,12 @@ import { builtinCommandNames } from './command.mjs';
 import { validateRisk } from './risk.mjs';
 import { listHistory, unreleasedOnThisNode } from './registry.mjs';
 import { readRegisteredProjects, writeCommandDocument, parseDocument } from './ssss-documents.mjs';
-import { assertStoreWrite, atomicStoreWrite, bucketFor, globalBrain, groupIdPattern, sha256, storeRoot } from './store-paths.mjs';
+import { assertStoreWrite, atomicStoreWrite, bucketFor, globalAgentDir, globalBrain, groupIdPattern, sha256, storeRoot } from './store-paths.mjs';
 import { commandNamePattern, directoryEntries, legacyGroupDir, projectIdentity, projectRoot, resolveStoreCommand } from './store.mjs';
 
 function locations(cwd) {
   const brain = globalBrain();
-  const globalDir = path.join(brain, '../../commands');
+  const globalDir = path.join(globalAgentDir(), 'commands');
   const roots = new Set([projectRoot(cwd), ...readRegisteredProjects(brain)
     .map(record => record.path).filter(candidate => typeof candidate === 'string' && path.isAbsolute(candidate))
     .map(root => fs.existsSync(root) ? fs.realpathSync(root) : root)]);
