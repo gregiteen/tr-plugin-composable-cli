@@ -56,3 +56,7 @@
 - `2026-12-01T03:55Z` | Claude Code (Opus 5.5) | Fixed A-7 in 0.4.3: `removableTarget` permits removal through a linked `.agent` only for a project source whose `commands` leaf is a real directory, whose real path ends in `.agent/commands`, and which is not the global legacy folder; it removes the real folder. Added a fixture test covering the shared-brain link and a linked `commands` leaf (never removed). `npm test` 97/97, `npm run validate` exit 0. Cloud `migrate --remove-legacy` on 0.4.2 already removed `/root/.agent/commands` (11 verified). |
 
 - 2026-12-01T21:00:03Z — Codex verified the owner dependency update to SSSS 0.14.8. The configured gate commands passed on the Mac mini. Project scaffold repair separately reported a current 0.14.8 receipt.
+
+- 2026-12-01T21:49Z — Codex reproduced the scheduled Jobs command lookup failure. In the portfolio workspace, direct command help exits 0 normally and exits 1 with Automations' `TR_PLUGIN_ID` and `TR_PLUGIN_STATE_DIR`. Fix owner selection in `src/store-paths.mjs` and cover core dispatch before releasing.
+
+- 2026-12-01T21:52Z — Codex verified the owner fix. The full gate initially exposed an inherited Code Quality plugin ID in an isolated fixture. Clearing that ID in the shared fixture restored the intended test inputs. The rerun passed SSSS validation, plugin compliance and 98 of 98 tests. The formerly failing Jobs binding exited 0 from the Mini's home directory.

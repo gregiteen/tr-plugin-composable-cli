@@ -4,7 +4,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { setTimeout as wait } from 'node:timers/promises';
-import { fixture, put, snapshot } from './command-store-fixture.mjs';
+import { fixture, providerHostSkip, put, snapshot } from './command-store-fixture.mjs';
 import { projectIdentity } from '../src/store.mjs';
 
 test('store CRUD, history, test execution and bundle operations leave repository .agent absent', t => {
@@ -167,6 +167,20 @@ test('the default store follows an explicitly relocated global skills tree', t =
   assert.equal(snapshot(path.join(f.cwd, '.agent')), null);
 });
 
+test('core dispatch resolves the command store inside another plugin process', { skip: providerHostSkip }, t => {
+  const f = fixture(t);
+  f.discoverPlugin();
+  const overrides = { TR_COMMAND_STORE: '' };
+  f.invoke(['create', 'scheduled-probe', 'console.log("project command ran");'], { overrides });
+  const result = f.invoke([], {
+    host: true,
+    namespace: 'scheduled-probe',
+    overrides: { ...overrides, TR_PLUGIN_ID: 'automations',
+      TR_PLUGIN_STATE_DIR: path.join(f.brain, 'plugin-state/automations') },
+  });
+  assert.equal(result.stdout.trim(), 'project command ran');
+});
+
 test('AGENT_DIR selects the global store and legacy commands outside HOME', t => {
   const f = fixture(t);
   const agent = path.join(f.root, 'global-agent');
@@ -177,7 +191,7 @@ test('AGENT_DIR selects the global store and legacy commands outside HOME', t =>
     TR_COMMAND_STORE: '' };
 
   assert.equal(f.json(['status'], { overrides }).store, defaultStore);
-  const runnerEnv = { ...overrides, TR_PLUGIN_STATE_DIR: state };
+  const runnerEnv = { ...overrides, TR_PLUGIN_ID: 'composable-cli', TR_PLUGIN_STATE_DIR: state };
   assert.equal(f.json(['status'], { overrides: runnerEnv }).store, path.join(state, 'commands'));
   f.invoke(['create', 'custom-agent-command', 'return 1;'], { overrides: runnerEnv });
   assert.equal(f.json(['show', 'custom-agent-command'], { overrides: runnerEnv }).registry.scope, 'project');

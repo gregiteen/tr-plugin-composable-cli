@@ -34,7 +34,7 @@ export function fixture(t) {
     return cwd;
   }
   const cwd = repo('primary');
-  const env = { HOME: home, TR_COMMAND_STORE: store, TR_PLUGIN_STATE_DIR: '', TR_NODE_ID: 'mini',
+  const env = { HOME: home, TR_COMMAND_STORE: store, TR_PLUGIN_ID: undefined, TR_PLUGIN_STATE_DIR: '', TR_NODE_ID: 'mini',
     TR_PLUGIN_CONFIG: '{}', TR_PACKAGE_ROOT: packageRoot, TR_PLUGIN_COMMAND_MODE: 'cli',
     AGENT_DIR: path.join(home, '.agent'), TR_RUNTIME_PLUGINS_DIR: path.join(brain, 'plugins') };
 

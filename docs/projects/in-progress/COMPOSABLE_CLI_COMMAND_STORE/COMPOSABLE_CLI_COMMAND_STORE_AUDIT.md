@@ -4,6 +4,7 @@
 
 ## Findings
 
+- **Inherited runner state hides project commands.** The host sets `TR_PLUGIN_ID=automations` and `TR_PLUGIN_STATE_DIR` to Automations' state directory for global tasks. The in-process command directory provider treats this valid global-brain path as its own store. On the Mini, the scheduled Jobs market brief failed before launch; the direct command's help reproduced the missing lookup when run with the same variables.
 - **A-1 Commands are scattered across four locations.** `src/resolve.mjs:32-60` searches `<repo>/.agent/commands` (project), group directories, `~/.agent/commands` (global), and `<agentDir>/skills/total-recall/integrations`. The `cli_command` schema already carries `scope: project | group | global` (`src/ssss-documents.mjs:13-18`), so the folder split duplicates metadata.
 - **A-2 Runtime state is written into repositories.** `writeCommandDocument` passes `vaultRoot: path.dirname(file)` (`src/ssss-documents.mjs:24,28`), so core's `executePluginDocument` (`total-recall/src/core/plugin-document-store.mjs:36-47`) creates `.events`, `.idempotency` and `.leases`, and SSSS `FileSystemVfs` creates `.ssss-intents` and `.ssss-locks` in each repo's `.agent/commands`. `registry.mjs:122` adds `.history`. This violates `invariants-07d20201` (`.agent/` holds only `skills/` and `secrets.enc`).
 - **A-3 Registered commands never ship with code.** `cli_command` is `tenant_private`, which is excluded from template and sale exports. Only core built-ins and plugin-manifest commands travel with scaffolds and bricks.

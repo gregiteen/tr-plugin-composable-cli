@@ -4,7 +4,7 @@
 Every registered command lives in one composable-cli-owned store, is authored and tested on the Mac mini, and is released to every enrolled node, where it resolves the same way it does today.
 
 ## Requirements
-1. The store is `<global brain>/plugin-state/composable-cli/commands/` (`TR_PLUGIN_STATE_DIR` for the global composable-cli install). Commands, history snapshots, reports and all SSSS runtime state stay inside it.
+1. The store is `<global brain>/plugin-state/composable-cli/commands/` (`TR_PLUGIN_STATE_DIR` for the global composable-cli install). Commands, history snapshots, reports and all SSSS runtime state stay inside it. A named caller from another plugin cannot implicitly select that plugin's state directory as the command store.
 2. `scope: project` commands use the normalized Git origin, then the similarly normalized `package.json` repository string or URL, then the Total Recall project ID, then `path:` followed by the canonical project root. A deployment with the package repository can match its checkout even when their brain IDs differ. `scope: group` records the group. A `nodes` field limits a command to named nodes; absent means every node.
 3. Resolution order is unchanged for callers: built-in, project, group, global, plugin manifest. Project and group matching read metadata.
 4. `total-recall command release` publishes the store as a hash-pinned bundle; `total-recall command sync` on a node installs the bundle read-only and verifies every hash. Registering on a non-home node works locally and is flagged as unreleased.
