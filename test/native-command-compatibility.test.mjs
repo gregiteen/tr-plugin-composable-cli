@@ -19,6 +19,30 @@ test('composable-cli keeps its own namespace help', t => {
   assert.match(f.invoke(['create', '--help'], plugin).stdout, /^total-recall composable-cli create — Create a new custom CLI command/);
 });
 
+test('inactive composable-cli returns the same nested manifest help as active',
+  { todo: 'The host shares one help policy between the plugin namespace and its native alias' }, t => {
+    const f = fixture(t);
+    f.discoverPlugin();
+    const args = ['create', '--help'];
+    const active = f.invoke(args, plugin);
+    const policy = put(path.join(f.brain, 'memory-vault/system/plugins/composable-cli.md'), `---
+type: plugin_record
+plugin_id: composable-cli
+title: Fixture
+description: Inactive plugin help fixture
+timestamp: '2026-12-01T01:00:00Z'
+runtime_enabled: false
+---
+`);
+    const before = fs.readFileSync(policy);
+    const inactive = f.invoke(args, plugin);
+    assert.equal(inactive.stdout, active.stdout);
+    assert.equal(inactive.stderr, '');
+    assert.deepEqual(fs.readFileSync(policy), before);
+    assert.equal(snapshot(f.store), null);
+    assert.equal(snapshot(path.join(f.cwd, '.agent')), null);
+  });
+
 test('bare composable-cli runs status', t => {
   const f = fixture(t);
   f.discoverPlugin();

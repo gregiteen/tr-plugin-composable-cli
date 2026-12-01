@@ -12,6 +12,7 @@
 - **A-6 Native command compatibility at `b6e0129`.** The alias accepts the core built-in `doctor` and substitutes plugin help, list JSON, and input exits for the native contract. The new shadow check also warns for a single existing match.
 - **A-7 Separate JSON contracts at `17f5a41`.** Native failures emit a plugin JSON error on stdout. The plugin's own list loses its default source paths. The host's plugin runner replaces both invoked spellings with the manifest's primary namespace in its child argv.
 - **A-8 Entry-point dispatch at `aa5e88c`.** Against `e845891`, the plugin namespace loses its manifest help, bare status and unknown-operation usage exit. The native adapter also shares positional validation and mutation output with the plugin, which can change the two callers' original streams, exit codes, and command source when read back.
+- **A-9 Inactive nested help at `e861066`.** The manifest diff also includes `cli.answers_help: true`. Total Recall 3.52.9 calls `manifestHelp()` before its activation check. That helper returns null for this setting, so the inactive runner rejects `create --help` before it starts the plugin. The CLI passes the same plugin record and verb arguments for the primary namespace and its alias. The fixture below changed each manifest field independently.
 
 ## Decision
 
@@ -47,3 +48,16 @@ Compared 118 invocation cases in the Total Recall 3.52.9 CLI using an archived b
 | Inactive plugin `create --help` | Baseline 0 with manifest help. The current host exits 1 with an inactive-plugin diagnostic before the plugin handler runs. Namespace `--help` still exits 0 in both. | Native nested help now also passes through the host's activation check. Restoring inactive nested help for both spellings requires alias-aware help dispatch in core. |
 
 The store deliberately stops the old automatic compiler from writing repository state before core can project store commands. Mutations therefore omit the old compiler and watcher diagnostics. Native dispatch of the plugin operations is additive. The second-match warning follows the project requirement for store resolution. The legacy native fallback could warn after finding one copy at the other scope.
+
+### Manifest field isolation
+
+Each trial used the same handler and subcommand declarations in a separate temporary brain. The first three invocations used an inactive plugin. The last checked native store routing after clearing the fixture's inactive flag.
+
+| Manifest trial | `composable-cli create --help` | `command --help` | `command create --help` | `command status --json` |
+| --- | --- | --- | --- | --- |
+| `e861066`, alias and `answers_help: true` | 1, inactive diagnostic | 0, native help | 1, inactive diagnostic | 0, store status |
+| Omit alias only | 1, inactive diagnostic | 0, native help | 2, native invalid-name diagnostic | 1, missing-name usage |
+| Omit `answers_help` only | 0, manifest help | 0, plugin manifest help | 0, plugin manifest help | 0, store status |
+| Omit both | 0, manifest help | 0, native help | 2, native invalid-name diagnostic | 1, missing-name usage |
+
+The native builtin reached by omitting the alias still manages legacy folders and lacks the new store operations. Preserving the store route and both help contracts needs the host to select its help policy for the invoked namespace.
