@@ -19,45 +19,79 @@ import {
   safeCommandName,
 } from './src/command.mjs';
 import { writeRegistry, readRegistry, listHistory, rollback, snapshotForHistory } from './src/registry.mjs';
-import { detectShadow, getCommandTargets, resolveCommand, resolveGroupDirs, shadowWarning } from './src/resolve.mjs';
-import { validateRisk, hasRiskGate } from './src/risk.mjs';
+import { getCommandTargets, legacyCommandTargets, noticeLegacy, shadowWarning } from './src/resolve.mjs';
+import { validateRisk } from './src/risk.mjs';
 import { EXIT_CODES } from './src/contract.mjs';
 import fs from 'node:fs';
 import { buildCliLibrary } from './src/library.mjs';
 import { MUTATIONS, compileCommandMutation } from './src/compile.mjs';
-import { deleteCommandDocument } from './src/ssss-documents.mjs';
+import { deleteCommandDocument, withCommandStoreLease } from './src/ssss-documents.mjs';
+import { assertOutsideRepoAgent, assertStoreWrite, atomicStoreWrite, bucketFor, groupIdPattern, storeRoot } from './src/store-paths.mjs';
+import { groupIds, legacyGroupDir, projectIdentity, projectRoot, resolveStoreCommand } from './src/store.mjs';
+import { migrateCommands } from './src/migrate.mjs';
+import { releaseCommands, syncCommands } from './src/release.mjs';
 
 function resolveCommandsDir() {
-  return path.join(process.cwd(), '.agent', 'commands');
+  const project = projectIdentity();
+  return project ? bucketFor({ scope: 'project', project }) : null;
 }
 
-/**
- * Determine the scope for a new command.
- * Checks project, then global based on --global flag.
- */
-function detectScope(args, commandsDir) {
+function detectScope(args) {
   if (args.includes('--global') && args.includes('--group')) throw new Error('Select one command scope');
-  if (args.includes('--global')) {
-    const homeDir = process.env.HOME || process.env.USERPROFILE;
-    const globalDir = path.join(homeDir, '.agent', 'commands');
-    return { scope: 'global', dir: globalDir };
-  }
-  // Check for --group <id>
+  if (args.includes('--global')) return { scope: 'global' };
   const gi = args.indexOf('--group');
   if (gi >= 0) {
     const groupId = args[gi + 1];
-    if (!/^[a-zA-Z0-9][a-zA-Z0-9_-]{0,127}$/.test(groupId ?? '')) throw new Error('Invalid group identifier');
-    const homeDir = process.env.HOME || process.env.USERPROFILE;
-    const groupDir = path.join(homeDir, '.agent', 'commands', 'groups', groupId);
-    if (!resolveGroupDirs(process.cwd()).includes(groupDir)) throw new Error('The selected project is not a member of that command group');
-    return { scope: 'group', dir: groupDir };
+    if (!groupIdPattern.test(groupId ?? '')) throw new Error('Invalid group identifier');
+    if (!groupIds(process.cwd(), projectIdentity()).includes(groupId)) throw new Error('The selected project is not a member of that command group');
+    return { scope: 'group', group: groupId };
   }
-  return { scope: 'project', dir: commandsDir };
+  return { scope: 'project', project: projectIdentity() };
+}
+
+function writeDir(owner, name) {
+  safeCommandName(name);
+  if (owner.scope === 'project' && !owner.project) {
+    throw new Error('Project commands require a Git origin or a Total Recall project_id');
+  }
+  const dir = bucketFor(owner);
+  for (const suffix of ['.mjs', '.md']) assertStoreWrite(path.join(dir, name + suffix));
+  return dir;
+}
+
+function readDir(owner, name, suffix = '.mjs') {
+  safeCommandName(name);
+  const resolved = resolveStoreCommand(name, { owner });
+  if (resolved.path) return path.dirname(resolved.path);
+  const targets = legacyCommandTargets({ groupDirs: owner.group ? [legacyGroupDir(owner.group)] : [] });
+  const legacy = targets.find(target => target.scope === owner.scope && fs.existsSync(path.join(target.dir, name + suffix)));
+  if (legacy) {
+    noticeLegacy();
+    return legacy.dir;
+  }
+  const dir = owner.scope === 'project' && !owner.project ? path.join(projectRoot(), '.agent/commands') : bucketFor(owner);
+  if (fs.existsSync(path.join(dir, name + suffix))) {
+    throw new Error(`Custom command '${name}' does not exist in ${dir}.`);
+  }
+  return dir;
+}
+
+function readNodes(args) {
+  const nodes = new Set();
+  for (const [index, value] of args.entries()) {
+    if (value !== '--node') continue;
+    const node = args[index + 1];
+    if (!node?.trim() || node.startsWith('--')) throw Object.assign(new Error('Expected a node identifier after --node'), { exitCode: EXIT_CODES.USAGE });
+    nodes.add(node);
+  }
+  return nodes.size ? [...nodes] : undefined;
 }
 
 function locateTest(args) {
   const name = safeCommandName(args[0]);
-  const { scope, dir } = detectScope(args, resolveCommandsDir());
+  const owner = detectScope(args);
+  const { scope } = owner;
+  const dir = readDir(owner, name, '.test.mjs');
   const testFile = path.join(dir, `${name}.test.mjs`);
   if (!fs.existsSync(testFile) || !fs.lstatSync(testFile).isFile() || fs.realpathSync(testFile) !== path.join(fs.realpathSync(dir), path.basename(testFile))) {
     throw new Error(`No regular test file found for '${name}' in the selected ${scope} scope`);
@@ -85,23 +119,23 @@ const IMPLEMENTED = {
   create: async (args) => {
     const name = args[0];
     const code = args[1];
-    const commandsDir = resolveCommandsDir();
 
     // Parse description, risk from args
     const di = args.indexOf('--description');
     const description = di >= 0 ? args[di + 1] : undefined;
     const ri = args.indexOf('--risk');
-    const risk = ri >= 0 ? args[ri + 1] : 'write';
+    const risk = (ri >= 0 ? args[ri + 1] : undefined) || 'write';
     const fromPlugin = args.findIndex((a) => a === '--from-plugin');
     const pluginDir = fromPlugin >= 0 ? args[fromPlugin + 1] : undefined;
     const configForSkill = args.findIndex((a) => a === '--config-for-skill');
     const skillId = configForSkill >= 0 ? args[configForSkill + 1] : undefined;
 
     // Detect scope
-    const { scope, dir } = detectScope(args, commandsDir);
+    const owner = detectScope(args);
+    const { scope } = owner;
 
     // Shadow detection: refuse built-in names, warn on scope shadowing
-    const warning = shadowWarning(name);
+    const warning = shadowWarning(name, owner);
     if (warning && warning.startsWith("'")) {
       // Built-in — refuse
       const err = new Error(warning);
@@ -111,6 +145,9 @@ const IMPLEMENTED = {
     if (warning) {
       console.error(warning);
     }
+    const dir = writeDir(owner, name);
+    const nodes = readNodes(args.slice(1));
+    validateRisk(risk);
 
     const commandPath = commandCreate({
       name,
@@ -120,36 +157,33 @@ const IMPLEMENTED = {
       commandsDir: dir,
       fromPlugin: pluginDir,
       configForSkill: skillId,
-      repoRoot: process.cwd(),
+      repoRoot: projectRoot(),
     });
 
     // Write registry document
     const author = process.env.AGENT_ID || 'user';
-    writeRegistry({
-      name,
-      commandsDir: dir,
-      scope,
-      risk: risk || 'write',
-      version: 1,
-      author,
-      description: description || '',
-      source: pluginDir ? 'from-plugin' : skillId ? 'config-for-skill' : 'inline',
-    });
+    try {
+      writeRegistry({
+        ...owner, name, commandsDir: dir, nodes, risk, version: 1, author,
+        description: description || '',
+        source: pluginDir ? 'from-plugin' : skillId ? 'config-for-skill' : 'inline',
+      });
+    } catch (error) {
+      commandRemove(name, dir);
+      throw error;
+    }
 
     console.log(` Created command: ${name} -> ${commandPath} (${scope})`);
   },
 
   read: async (args) => {
     const name = args[0];
-    const commandsDir = resolveCommandsDir();
-    const { scope, dir } = detectScope(args, commandsDir);
-    console.log(commandRead(name, dir));
+    console.log(commandRead(name, readDir(detectScope(args), name)));
   },
 
   update: async (args) => {
     const name = args[0];
     const code = args[1];
-    const commandsDir = resolveCommandsDir();
 
     // Parse optional metadata tags
     const di = args.indexOf('--description');
@@ -157,7 +191,11 @@ const IMPLEMENTED = {
     const ri = args.indexOf('--risk');
     const risk = ri >= 0 ? args[ri + 1] : undefined;
 
-    const { dir } = detectScope(args, commandsDir);
+    const owner = detectScope(args);
+    const dir = writeDir(owner, name);
+    const nodes = readNodes(args.slice(2));
+    if (risk !== undefined) validateRisk(risk);
+    const previous = commandRead(name, dir);
 
     // Snapshot current version before updating
     snapshotForHistory(name, dir);
@@ -172,18 +210,22 @@ const IMPLEMENTED = {
 
     // Bump registry version
     const doc = readRegistry(name, dir);
-    if (doc) {
+    try {
       writeRegistry({
+        ...owner,
         name,
         commandsDir: dir,
-        scope: doc.scope || 'project',
-        risk: risk || doc.risk || 'write',
-        version: (doc.version || 0) + 1,
-        author: doc.author || 'user',
-        description: description || doc.description || '',
-        source: doc.source || 'inline',
-        background: doc.background_allowed || false,
+        nodes,
+        risk: risk || doc?.risk || 'write',
+        version: (doc?.version || 0) + 1,
+        author: doc?.author || 'user',
+        description: description || doc?.description || '',
+        source: doc?.source || 'inline',
+        background: doc?.background_allowed || false,
       });
+    } catch (error) {
+      atomicStoreWrite(path.join(dir, `${name}.mjs`), previous, 0o644);
+      throw error;
     }
 
     console.log(` Updated command: ${name}`);
@@ -191,10 +233,8 @@ const IMPLEMENTED = {
 
   remove: async (args) => {
     const name = args[0];
-    const commandsDir = resolveCommandsDir();
-    const { dir } = detectScope(args, commandsDir);
+    const dir = writeDir(detectScope(args), name);
     const docPath = path.join(dir, `${name}.md`);
-    safeCommandName(name);
     if (fs.existsSync(docPath)) deleteCommandDocument(docPath);
     commandRemove(name, dir);
     console.log(` Removed command: ${name}`);
@@ -202,7 +242,6 @@ const IMPLEMENTED = {
 
   list: async (args) => {
     const json = args.includes('--json');
-    const commandsDir = resolveCommandsDir();
     const targets = getCommandTargets({ cwd: process.cwd() });
     const items = commandList(targets);
     if (json) {
@@ -221,8 +260,7 @@ const IMPLEMENTED = {
   show: async (args) => {
     const name = args[0];
     const json = args.includes('--json');
-    const commandsDir = resolveCommandsDir();
-    const { dir } = detectScope(args, commandsDir);
+    const dir = readDir(detectScope(args), name);
 
     const code = commandRead(name, dir);
     const doc = readRegistry(name, dir);
@@ -248,8 +286,7 @@ const IMPLEMENTED = {
   history: async (args) => {
     const name = args[0];
     const json = args.includes('--json');
-    const commandsDir = resolveCommandsDir();
-    const { dir } = detectScope(args, commandsDir);
+    const dir = readDir(detectScope(args), name);
     const versions = listHistory(name, dir);
     if (json) {
       console.log(JSON.stringify({ name, versions }));
@@ -268,13 +305,12 @@ const IMPLEMENTED = {
   rollback: async (args) => {
     const name = args[0];
     const version = parseInt(args[1], 10);
-    const commandsDir = resolveCommandsDir();
-    const { dir } = detectScope(args, commandsDir);
     if (isNaN(version)) {
       const err = new Error('Usage: command rollback <name> <version>');
       err.exitCode = EXIT_CODES.USAGE;
       throw err;
     }
+    const dir = writeDir(detectScope(args), name);
     rollback(name, version, dir);
     console.log(` Rolled back '${name}' to v${version}`);
   },
@@ -308,7 +344,7 @@ const IMPLEMENTED = {
     const pi = args.indexOf('--to-plugin');
     const pluginDir = pi >= 0 ? args[pi + 1] : undefined;
     if (!pluginDir || pluginDir.startsWith('--')) throw Object.assign(new Error('Usage: command promote <name> --to-plugin <dir>'), { exitCode: EXIT_CODES.USAGE });
-    const { dir } = detectScope(args, resolveCommandsDir());
+    const dir = readDir(detectScope(args), name);
     const sourceRoot = fs.realpathSync(dir);
     const cmdPath = path.join(dir, `${name}.mjs`);
     const registryPath = path.join(dir, `${name}.md`);
@@ -331,6 +367,7 @@ const IMPLEMENTED = {
     const root = fs.realpathSync(pluginDir);
     const manifestPath = path.join(root, 'plugin.json');
     const lock = path.join(root, '.command-promotion.lock');
+    for (const target of [lock, manifestPath, path.join(root, 'commands', `${name}.mjs`)]) assertOutsideRepoAgent(target);
     const lockFd = fs.openSync(lock, 'wx', 0o600);
     const stagedManifest = path.join(root, `.plugin-promotion-${randomUUID()}.json`);
     const created = [];
@@ -368,7 +405,26 @@ const IMPLEMENTED = {
       fs.unlinkSync(lock);
     }
   },
+  migrate: async (args) => {
+    const result = migrateCommands({ dryRun: args.includes('--dry-run'), removeLegacy: args.includes('--remove-legacy') });
+    if (result.errors.length) process.exitCode = EXIT_CODES.ERROR;
+    return result;
+  },
+  release: async () => releaseCommands(),
+  sync: async (args) => {
+    if (!args[0] || args[0].startsWith('--')) throw Object.assign(new Error('Usage: command sync <bundle> [--node <id>] [--sha256 <digest>]'), { exitCode: EXIT_CODES.USAGE });
+    const nodes = readNodes(args.slice(1));
+    if (nodes?.length > 1) throw Object.assign(new Error('Select one sync target node'), { exitCode: EXIT_CODES.USAGE });
+    const pin = args.indexOf('--sha256');
+    const expectedHash = pin >= 0 ? args[pin + 1] : undefined;
+    if (pin >= 0 && !/^[a-f0-9]{64}$/.test(expectedHash ?? '')) {
+      throw Object.assign(new Error('Expected a SHA-256 digest after --sha256'), { exitCode: EXIT_CODES.USAGE });
+    }
+    return syncCommands(args[0], { node: nodes?.[0], expectedHash });
+  },
 };
+
+const STORE_MUTATIONS = new Set(['create', 'update', 'remove', 'rollback', 'migrate', 'release', 'sync']);
 
 export async function run(argv = [], dependencies = {}) {
   const args = Array.isArray(argv) ? argv.slice(3) : [];
@@ -383,9 +439,9 @@ export async function run(argv = [], dependencies = {}) {
   Usage:
     total-recall composable-cli status [--json]
     total-recall composable-cli library [--plugin <id>] [--json]
-    total-recall composable-cli create <name> "<code>" [--global] [--description "…"] [--risk <class>]
+    total-recall composable-cli create <name> "<code>" [--global] [--description "…"] [--risk <class>] [--node <id> …]
     total-recall composable-cli read <name> [--global]
-    total-recall composable-cli update <name> "<code>" [--global] [--description "…"] [--risk <class>]
+    total-recall composable-cli update <name> "<code>" [--global] [--description "…"] [--risk <class>] [--node <id> …]
     total-recall composable-cli remove <name> [--global]
     total-recall composable-cli list [--global] [--json]
     total-recall composable-cli show <name> [--global]
@@ -394,6 +450,9 @@ export async function run(argv = [], dependencies = {}) {
     total-recall composable-cli test <name> [--global|--group <id>] [--json]
     total-recall composable-cli test-path <name> [--global|--group <id>] [--json]
     total-recall composable-cli promote <name> --to-plugin <dir>
+    total-recall command migrate [--dry-run] [--remove-legacy] [--json]
+    total-recall command release [--json]
+    total-recall command sync <bundle> [--node <id>] [--sha256 <digest>] [--json]
 
   Or use the primary verb:
     total-recall command <create|read|update|remove|list|…>
@@ -403,9 +462,10 @@ export async function run(argv = [], dependencies = {}) {
     const status = {
       plugin: 'composable-cli',
       implemented: ['status', ...Object.keys(IMPLEMENTED)],
+      store: storeRoot(),
       scope: {
         project: resolveCommandsDir(),
-        global: process.env.HOME ? path.join(process.env.HOME, '.agent', 'commands') : undefined,
+        global: bucketFor({ scope: 'global' }),
       },
     };
     if (json) console.log(JSON.stringify(status));
@@ -419,9 +479,22 @@ export async function run(argv = [], dependencies = {}) {
 
   if (Object.hasOwn(IMPLEMENTED, sub)) {
     try {
-      const result = await IMPLEMENTED[sub](args.slice(1), dependencies);
-      if (MUTATIONS.has(sub)) await compileCommandMutation(args.slice(1), dependencies);
+      const execute = () => IMPLEMENTED[sub](args.slice(1), dependencies);
+      const leased = STORE_MUTATIONS.has(sub) && !(sub === 'migrate' && args.includes('--dry-run'));
+      const result = await (leased ? withCommandStoreLease(execute) : execute());
+      // The legacy host compiler writes repository state without discovering store commands.
+      if (MUTATIONS.has(sub) && dependencies.compile) await compileCommandMutation(args.slice(1), dependencies);
       if (sub === 'promote') console.log(json ? JSON.stringify({ ok: true, ...result }) : `Promoted '${result.name}' to ${result.plugin} (${result.handler})`);
+      if (sub === 'migrate') {
+        if (json) console.log(JSON.stringify({ ok: result.errors.length === 0, ...result }));
+        else {
+          console.log(`${result.dryRun ? 'Dry run: ' : ''}${result.imported} import(s), ${result.skipped} skip(s), ${result.conflicts.length} conflict(s), ${result.removed.length} legacy folder(s) removed.`);
+          for (const conflict of result.conflicts) console.log(`Conflict: ${conflict.path} — kept ${conflict.kept}, archived ${conflict.archived}`);
+          for (const error of result.errors) console.error(`${error.path}: ${error.error}`);
+        }
+      }
+      if (sub === 'release') console.log(json ? JSON.stringify({ ok: true, ...result }) : `Wrote ${result.commands} command(s) to ${result.bundle} (SHA-256 ${result.bundle_sha256}, published: false)`);
+      if (sub === 'sync') console.log(json ? JSON.stringify({ ok: true, ...result }) : `Installed ${result.installed} released command(s) for ${result.node}`);
     } catch (err) {
       if (json) console.log(JSON.stringify({ ok: false, error: err.message }));
       else console.error(`Error: ${err.message}`);

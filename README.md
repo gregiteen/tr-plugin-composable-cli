@@ -16,6 +16,7 @@ src/
   risk.mjs         — Risk classes (read/write/money/dns-cert/production-deploy/secret-revoke), dry-run gate
   registry.mjs     — cli_command SSSS documents, version history, rollback
   resolve.mjs      — Scope search (project→group→global), shadow detection, group membership
+  store.mjs        — Metadata-based discovery in the shared command store
 schemas/
   cli_command.schema.json  — SSSS document schema for registered commands
 cli.mjs                   — Plugin CLI entry point (composable-cli create|read|update|...)
@@ -35,7 +36,15 @@ export default async function main(args, { tr, json, dryRun, log }) { ... }
 Commands of class `money`, `dns-cert`, `production-deploy`, or `secret-revoke` require `--yes` to execute. Without `--yes`, they print a plan and exit 3.
 
 ### Registry
-Every command has a sibling `cli_command` SSSS document (`<name>.md`) beside its code, with provenance, risk class, version, author, and timestamps. History is kept in `.history/<name>/v*.mjs`.
+The command store is `~/.agent/skills/total-recall/plugin-state/composable-cli/commands/`. Each command has a sibling `cli_command` SSSS document (`<name>.md`) with its project or group, risk, version, and optional node targets. Add a repeatable `--node <id>` when creating or updating a command. Without node targets, the command is eligible everywhere. Tests, history and SSSS state live in the store.
+
+Set the plugin's `homeNode` configuration to the home node ID. Registrations on other nodes remain locally available and carry `released: false`.
+
+Within each scope the plugin resolves local store entries first, followed by released entries and legacy folders. Core dispatch and compiled catalogs require the core adoption tracked in the [command store project](docs/projects/in-progress/COMPOSABLE_CLI_COMMAND_STORE/COMPOSABLE_CLI_COMMAND_STORE_PROJECT_TRACKER.md). Keep legacy commands available through that rollout.
+
+- `total-recall command migrate --dry-run` previews legacy imports. Run `migrate` to import and report conflicts. After core adoption, `--remove-legacy` can remove eligible folders once the store resolves every source with a matching hash.
+- `total-recall command release --json` builds a local SHA-256 bundle and reports its path and digest. Mesh distribution is a separate rollout step.
+- `total-recall command sync <bundle> [--node <id>] [--sha256 <digest>]` verifies every hash and installs the applicable commands read-only. The node defaults to `TR_NODE_ID` or the hostname. Pass the digest from `release` to pin the bundle independently.
 
 ## Install
 

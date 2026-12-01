@@ -4,5 +4,5 @@
 2. Metadata resolution with legacy fallback. Tests: project match by remote from a differently named checkout; group; global; built-in refusal and shadow warnings unchanged.
 3. `migrate`. Tests: import from all legacy locations, collision report, legacy folder kept until every command resolves.
 4. `release` and `sync` with hash verification and `nodes` targeting.
-5. Gates on the Mac mini, version bump, push protocol, install on every node.
+5. Wire core dispatch and instruction/catalog projections to the plugin's store resolver with a compilation path that avoids repository `.agent` writes. Verify legacy fallback and store dispatch on the Mac mini, then bump the version, follow the push protocol, and install on every node.
 6. Run `migrate` on the Mac mini, collect cloud-only commands into the home store, `release`, then `sync` and `migrate` on cloud and MacBook Pro; verify every JSN service command resolves on the cloud node before removing legacy folders. Update generated CLAUDE.md/AGENTS.md references.

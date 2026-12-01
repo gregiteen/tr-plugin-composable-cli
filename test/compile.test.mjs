@@ -1,11 +1,12 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import os from 'node:os';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { compileCommandMutation, MUTATIONS } from '../src/compile.mjs';
 import { run } from '../cli.mjs';
+import { fixture, packageRoot, put, snapshot } from './command-store-fixture.mjs';
+import { bucketFor, projectIdentity } from '../src/store.mjs';
 
 test('mutations compile project or shared scopes and propagate compiler failure', async () => {
   const calls = [];
@@ -20,11 +21,14 @@ test('mutations compile project or shared scopes and propagate compiler failure'
 });
 
 test('real create/update/remove compile after writes; reads and failed writes do not', async t => {
-  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'composed-compile-'));
+  const isolated = fixture(t);
+  const root = isolated.cwd;
+  isolated.selectEnvironment();
   const cwd = process.cwd(); const exitCode = process.exitCode;
   process.chdir(root);
-  t.after(() => { process.chdir(cwd); process.exitCode = exitCode; fs.rmSync(root, { recursive: true, force: true }); });
-  const file = path.join(root, '.agent/commands/example.mjs');
+  t.after(() => { process.chdir(cwd); process.exitCode = exitCode; });
+  const bucket = bucketFor({ scope: 'project', project: projectIdentity(root) });
+  const file = path.join(bucket, 'example.mjs');
   const states = [];
   const dependencies = { compile: async () => { states.push(fs.existsSync(file) ? fs.readFileSync(file, 'utf8') : null); return { ok: true }; } };
   const invoke = args => run(['node', 'total-recall', 'composable-cli', ...args], dependencies);
@@ -37,52 +41,39 @@ test('real create/update/remove compile after writes; reads and failed writes do
   assert.equal(states.length, 3); assert.equal(process.exitCode, 1);
   process.exitCode = undefined;
   await run(['node', 'total-recall', 'composable-cli', 'create', 'changed', 'return 4;'], { compile: async () => ({ ok: false, error: 'broken compiler' }) });
-  assert.equal(process.exitCode, 1); assert.ok(fs.existsSync(path.join(root, '.agent/commands/changed.mjs')));
+  assert.equal(process.exitCode, 1); assert.ok(fs.existsSync(path.join(bucket, 'changed.mjs')));
+  assert.equal(snapshot(path.join(root, '.agent')), null);
 });
 
-test('native host compilation refreshes composed library and connected surfaces after real mutations', async t => {
-  const trPackageRoot = process.env.TR_PACKAGE_ROOT || (fs.existsSync(path.resolve(import.meta.dirname, '../../total-recall/bin/total-recall.mjs')) ? path.resolve(import.meta.dirname, '../../total-recall') : null);
-  if (!trPackageRoot) {
-    t.skip('test requires the sanctioned native host snapshot');
-    return;
-  }
-  process.env.TR_PACKAGE_ROOT = trPackageRoot;
-  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'composed-native-'));
-  const cwd = process.cwd(); const exitCode = process.exitCode;
-  const previousEnv = { agent: process.env._TR_TEST_AGENT_DIR, secrets: process.env.TR_SECRETS_BRAIN };
-  process.env._TR_TEST_AGENT_DIR = path.join(root, 'isolated-global');
-  process.env.TR_SECRETS_BRAIN = path.join(root, 'isolated-global/skills/total-recall');
-  process.chdir(root);
-  t.after(() => {
-    process.chdir(cwd); process.exitCode = exitCode;
-    for (const [key, value] of [['_TR_TEST_AGENT_DIR', previousEnv.agent], ['TR_SECRETS_BRAIN', previousEnv.secrets]]) {
-      if (value === undefined) delete process.env[key]; else process.env[key] = value;
-    }
-    fs.rmSync(root, { recursive: true, force: true });
-  });
-  const config = path.join(root, '.agent/skills/total-recall/config');
-  fs.mkdirSync(config, { recursive: true });
-  fs.writeFileSync(path.join(config, 'clients.json'), JSON.stringify(['codex', 'claude-code', 'antigravity']));
-  const invoke = args => run(['node', 'total-recall', 'composable-cli', ...args]);
-  const library = () => JSON.parse(fs.readFileSync(path.join(root, '.agent/skills/total-recall/memory-derived/cli-library.json')));
-  await invoke(['create', 'native-example', 'return 1;', '--description', 'First description']);
-  assert.equal(process.exitCode, exitCode);
-  assert.ok(library().composedCommands.some(c => c.name === 'native-example'));
-  // Core compiles instructions on demand (ODC): surfaces point at the library instead of listing
-  // commands, so the mutation must rebuild every connected surface and the library must name it.
-  for (const file of ['AGENTS.md', 'CLAUDE.md', 'INSTRUCTIONS.md', '.agents/rules/AGENTS.md']) assert.match(fs.readFileSync(path.join(root, file), 'utf8'), /BEGIN INJECTED ACTIVE DIRECTIVES/);
-  await invoke(['update', 'native-example', 'return 2;', '--description', 'Updated description']);
-  assert.match(library().composedCommands.find(c => c.name === 'native-example').description, /Updated description/);
-  await invoke(['remove', 'native-example']);
-  assert.ok(!library().composedCommands.some(c => c.name === 'native-example'));
-  assert.doesNotMatch(fs.readFileSync(path.join(root, 'AGENTS.md'), 'utf8'), /native-example/);
+test('native Total Recall routes command management to the plugin and leaves repository state untouched', t => {
+  const { cwd, invoke, json, discoverPlugin } = fixture(t);
+  discoverPlugin();
+  const agent = path.join(cwd, '.agent');
+  put(path.join(agent, 'skills/total-recall/config/clients.json'), JSON.stringify(['codex', 'claude-code']));
+  const before = snapshot(agent);
+  const host = { host: true };
+  assert.match(invoke(['sync', '--help'], host).stdout, /Usage: total-recall composable-cli sync <bundle>/);
+  invoke(['create', 'native-example', 'return 1;', '--description', 'First description'], host);
+  assert.ok(json(['list'], host).some(c => c.name === 'native-example'));
+  invoke(['update', 'native-example', 'return 2;', '--description', 'Updated description'], host);
+  assert.equal(json(['list'], host).find(c => c.name === 'native-example').description, 'Updated description');
+  const bundle = json(['release'], host);
+  assert.equal(bundle.published, false);
+  assert.equal(json(['sync', bundle.bundle], host).installed, 1);
+  assert.equal(json(['migrate', '--dry-run'], host).ok, true);
+  invoke(['remove', 'native-example'], host);
+  assert.match(invoke(['read', 'native-example'], host).stdout, /return 2/);
+  assert.deepEqual(snapshot(agent), before);
+  assert.equal(fs.existsSync(path.join(cwd, 'AGENTS.md')), false);
 });
 
 test('untyped custom commands cannot execute through subprocess compatibility', async t => {
   const { tr: compose } = await import('../src/compose.mjs');
-  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'native-command-'));
+  const isolated = fixture(t);
+  isolated.selectEnvironment();
+  const root = isolated.cwd;
   const cwd = process.cwd();
-  t.after(() => { process.chdir(cwd); fs.rmSync(root, { recursive: true, force: true }); });
+  t.after(() => { process.chdir(cwd); });
   process.chdir(root);
   fs.mkdirSync(path.join(root, '.agent/commands'), { recursive: true });
   fs.writeFileSync(path.join(root, '.agent/commands/untyped.mjs'), 'throw new Error("must not execute");');
@@ -92,17 +83,19 @@ test('untyped custom commands cannot execute through subprocess compatibility', 
 });
 
 test('test-path is read-only and test reports the actual child outcome as one JSON document', async t => {
-  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'composed-tests-'));
+  const isolated = fixture(t);
+  isolated.selectEnvironment();
+  const root = isolated.cwd;
   const cwd = process.cwd();
   const previous = process.exitCode;
   const log = console.log;
   const messages = [];
-  t.after(() => { process.chdir(cwd); process.exitCode = previous; console.log = log; fs.rmSync(root, { recursive: true, force: true }); });
+  t.after(() => { process.chdir(cwd); process.exitCode = previous; console.log = log; });
   process.chdir(root);
   console.log = message => messages.push(message);
   fs.mkdirSync('.agent/commands', { recursive: true });
-  const fixture = '.agent/commands/example.test.mjs';
-  fs.writeFileSync(fixture, `import test from 'node:test'; import fs from 'node:fs'; test('actual test', () => fs.writeFileSync('test-ran', 'yes'));`);
+  const testFile = '.agent/commands/example.test.mjs';
+  fs.writeFileSync(testFile, `import test from 'node:test'; import fs from 'node:fs'; test('actual test', () => fs.writeFileSync('test-ran', 'yes'));`);
   async function invoke(...args) {
     messages.length = 0;
     process.exitCode = 0;
@@ -114,7 +107,7 @@ test('test-path is read-only and test reports the actual child outcome as one JS
   assert.equal(fs.existsSync('test-ran'), false);
   assert.equal((await invoke('test', 'example')).ok, true);
   assert.equal(fs.readFileSync('test-ran', 'utf8'), 'yes');
-  fs.writeFileSync(fixture, `import test from 'node:test'; test('actual test', () => { throw Error('fixture failure'); });`);
+  fs.writeFileSync(testFile, `import test from 'node:test'; test('actual test', () => { throw Error('fixture failure'); });`);
   const failed = await invoke('test', 'example');
   assert.equal(failed.ok, false);
   assert.equal(failed.exitCode, 1);
@@ -124,14 +117,14 @@ test('test-path is read-only and test reports the actual child outcome as one JS
 });
 
 test('promote adds a native dispatch declaration and never bypasses a gated command', async t => {
-  const packageRoot = process.env.TR_PACKAGE_ROOT;
-  assert.ok(packageRoot, 'requires the pinned native host');
-  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'composed-promotion-'));
+  const isolated = fixture(t);
+  const root = isolated.cwd;
+  isolated.selectEnvironment();
   const cwd = process.cwd();
   const exit = process.exitCode;
   const log = console.log;
   const messages = [];
-  t.after(() => { process.chdir(cwd); process.exitCode = exit; console.log = log; fs.rmSync(root, { recursive: true, force: true }); });
+  t.after(() => { process.chdir(cwd); process.exitCode = exit; console.log = log; });
   process.chdir(root);
   console.log = value => messages.push(value);
   const target = path.join(root, 'plugin');

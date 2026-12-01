@@ -30,7 +30,14 @@ total-recall command list [--json]
 total-recall command show <name> [--json]
 total-recall command history <name>
 total-recall command rollback <name> <version>
+total-recall command migrate [--dry-run] [--remove-legacy] [--json]
+total-recall command release [--json]
+total-recall command sync <bundle> [--node <id>] [--sha256 <digest>] [--json]
 ```
+
+The composable-cli plugin-state directory holds the shared store, including SSSS records and history. Project commands match the normalized Git origin or the brain's project ID. Set repeatable `--node <id>` flags on create or update to limit visibility.
+
+The plugin checks local store entries, released entries, and legacy folders within each scope. Preview imports with `migrate --dry-run`. Keep legacy folders until Total Recall core dispatch and compiled catalogs support the store. `release` builds the local bundle and `sync` verifies its hashes before replacing the read-only copy for the selected node.
 
 ### v2 Command Contract
 Commands export `meta` and a default function:

@@ -1,0 +1,94 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
+import { fixture, put, snapshot } from './command-store-fixture.mjs';
+import { resolveCommand, getCommandTargets, shadowWarning } from '../src/resolve.mjs';
+import { resolveStoreCommand, storeCommandDirectories } from '../src/store.mjs';
+import { commandList } from '../src/command.mjs';
+import { tr } from '../src/compose.mjs';
+
+test('store scope is determined by owner metadata and Git identity, with isolated same-name commands', t => {
+  const f = fixture(t);
+  f.selectEnvironment();
+  const sameOwner = f.repo('another-checkout', 'https://example.test/org/project');
+  const otherOwner = f.repo('other-owner', 'https://example.test/org/different');
+  f.invoke(['create', 'shared', 'return "global";', '--global']);
+  put(path.join(f.brain, 'groups/team.md'), '---\nmembers: [example.test/org/project]\n---\n');
+  f.invoke(['create', 'shared', 'return "group";', '--group', 'team']);
+  f.invoke(['create', 'shared', 'return "project";']);
+  f.invoke(['create', 'shared', 'return "other";'], { inRepo: otherOwner });
+  assert.match(f.invoke(['read', 'shared'], { inRepo: sameOwner }).stdout, /"project"/);
+  assert.match(f.invoke(['read', 'shared'], { inRepo: otherOwner }).stdout, /"other"/);
+  assert.deepEqual(getCommandTargets({ cwd: sameOwner }).map(target => target.scope), ['project', 'group', 'global']);
+  const missing = f.json(['create', 'not-member', 'return 0;', '--group', 'team'], { inRepo: otherOwner, status: 1 });
+  assert.match(missing.error, /not a member/);
+
+  // The canonical-looking project bucket does not override the document's owner.
+  const current = resolveStoreCommand('shared', { cwd: sameOwner });
+  const document = current.path.replace(/\.mjs$/, '.md');
+  fs.writeFileSync(document, fs.readFileSync(document, 'utf8').replace('example.test/org/project', 'example.test/org/foreign'));
+  assert.equal(resolveCommand('shared', { cwd: sameOwner }).scope, 'group');
+  assert.equal(resolveCommand('shared', { cwd: f.repo('third-owner', 'https://example.test/org/neither') }).scope, 'global');
+});
+
+test('per-command node metadata applies to discovery and resolution independently of other bucket members', t => {
+  const f = fixture(t);
+  f.selectEnvironment();
+  f.invoke(['create', 'limited', 'return 1;', '--node', 'cloud', '--node', 'laptop']);
+  f.invoke(['create', 'open', 'return 0;']);
+  const eligible = storeCommandDirectories(f.cwd);
+  assert.deepEqual(Object.keys(eligible[0]), ['scope', 'dir']);
+  assert.deepEqual(commandList(eligible).map(item => item.name), ['open']);
+  assert.equal(resolveStoreCommand('limited', { cwd: f.cwd }).path, null);
+  assert.equal(f.json(['show', 'limited'], { status: 1 }).ok, false);
+  assert.ok(resolveStoreCommand('limited', { cwd: f.cwd, node: 'cloud' }).path);
+  f.invoke(['update', 'limited', 'return 2;', '--node', 'mini']);
+  assert.match(f.invoke(['read', 'limited']).stdout, /return 2/);
+});
+
+test('scope order preserves legacy precedence and warns once when fallback is used', t => {
+  const f = fixture(t);
+  f.selectEnvironment();
+  const notices = [];
+  const previous = console.error;
+  console.error = text => notices.push(text);
+  t.after(() => { console.error = previous; });
+  const legacy = put(path.join(f.cwd, '.agent/commands/tier.mjs'), 'export default "legacy";');
+  f.invoke(['create', 'tier', 'return "global";', '--global']);
+  assert.equal(resolveCommand('tier', { cwd: f.cwd }).path, legacy);
+  assert.equal(resolveCommand('tier', { cwd: f.cwd }).path, legacy);
+  assert.equal(notices.filter(notice => notice.includes('legacy command folder')).length, 1);
+  const before = snapshot(path.join(f.cwd, '.agent'));
+  assert.match(f.invoke(['create', 'tier', 'return "local";']).stderr,
+    /Warning: 'tier' exists in scope 'global' but will be shadowed by a higher-priority scope\./);
+  assert.notEqual(resolveCommand('tier', { cwd: f.cwd }).path, legacy);
+  assert.equal(shadowWarning('help'), "'help' is a built-in Total Recall command; a custom command with that name could never run.");
+  const builtin = f.invoke(['create', 'help', 'return 0;'], { status: 2 });
+  assert.equal(builtin.stderr.trim(), "Error: 'help' is a built-in Total Recall command; a custom command with that name could never run.");
+  assert.deepEqual(snapshot(path.join(f.cwd, '.agent')), before);
+});
+
+test('composing a migrated v2 command still requires --yes for a gated risk class', async t => {
+  const f = fixture(t);
+  f.selectEnvironment();
+  const cwd = process.cwd();
+  const exitCode = process.exitCode;
+  process.chdir(f.cwd);
+  t.after(() => { process.chdir(cwd); process.exitCode = exitCode; });
+  put(path.join(f.cwd, '.agent/commands/gated-sample.mjs'), `
+// @risk money
+export const meta = { name: 'gated-sample', risk: 'money', version: 2 };
+export default async function main(args, { dryRun }) {
+  return { data: dryRun ? 'plan' : 'executed' };
+}
+`);
+  f.json(['migrate']);
+  const result = await tr('gated-sample', [], { json: false });
+  assert.equal(result.exitCode, 3);
+  assert.equal(result.data.plan, 'plan');
+  process.exitCode = exitCode;
+  const confirmed = await tr('gated-sample', ['--yes'], { json: false });
+  assert.equal(confirmed.exitCode, 0);
+  assert.equal(confirmed.data, 'executed');
+});

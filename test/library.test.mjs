@@ -1,14 +1,15 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import os from 'node:os';
 import path from 'node:path';
 import { buildCliLibrary } from '../src/library.mjs';
 import { run } from '../cli.mjs';
+import { fixture } from './command-store-fixture.mjs';
 
 test('library combines current plugin metadata and composed commands without running either', async t => {
-  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'cli-library-'));
-  t.after(() => fs.rmSync(root, { recursive: true, force: true }));
+  const isolated = fixture(t);
+  isolated.selectEnvironment();
+  const root = isolated.cwd;
   const dir = path.join(root, '.agent/commands'); fs.mkdirSync(dir, { recursive: true });
   fs.writeFileSync(path.join(dir, 'example.mjs'), "throw new Error('must not run');");
   const result = await buildCliLibrary({ projectRoot: root, loadCatalog: () => ({ plugins: [{ id: 'example' }], commands: [{ command: 'total-recall example inspect' }] }) });

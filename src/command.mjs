@@ -3,6 +3,7 @@ import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { spawn } from 'node:child_process';
 import { EXIT_CODES } from './contract.mjs';
+import { assertOutsideRepoAgent, assertStoreWrite, atomicStoreWrite, storeRoot } from './store-paths.mjs';
 
 const COMMAND_NAME = /^[a-z][a-z0-9-]{0,63}$/;
 export const RISKS = new Set(['read', 'write', 'money', 'dns-cert', 'production-deploy', 'secret-revoke']);
@@ -82,8 +83,9 @@ export function generatePluginCommand(pluginDir, name, commandsDir) {
       || !fs.statSync(handlerPath).isFile() || fs.realpathSync(handlerPath) !== handlerPath) {
     throw new Error(`Command '${name}' handler must be a regular file inside the plugin`);
   }
-  fs.mkdirSync(commandsDir, { recursive: true });
   const commandPath = path.join(commandsDir, `${name}.mjs`);
+  assertOutsideRepoAgent(commandPath);
+  fs.mkdirSync(commandsDir, { recursive: true });
   if (fs.existsSync(commandPath)) throw new Error(`Command '${name}' already exists`);
   const handlerUrl = pathToFileURL(handlerPath).href;
 
@@ -109,7 +111,13 @@ export async function run(argv = process.argv, direct = false) {
   try {
     if (args.includes('--background')) {
       if (!backgroundAllowed) throw Object.assign(new Error('Background execution is not enabled for this command'), { exitCode: 2 });
-      const reports = path.join(path.dirname(fileURLToPath(import.meta.url)), 'reports');
+      const bucket = path.dirname(fs.realpathSync(fileURLToPath(import.meta.url)));
+      const parent = path.dirname(bucket);
+      const reports = path.join(path.basename(parent).startsWith('.release-')
+        ? path.join(path.dirname(parent), path.basename(bucket)) : bucket, 'reports');
+      for (let dir = reports; dir !== path.dirname(dir); dir = path.dirname(dir)) {
+        if (fs.lstatSync(dir, { throwIfNoEntry: false })?.isSymbolicLink()) throw new Error('Unsafe command report path');
+      }
       fs.mkdirSync(reports, { recursive: true, mode: 0o700 });
       const report = path.join(reports, name + '-' + crypto.randomUUID() + '.log');
       const fd = fs.openSync(report, 'wx', 0o600);
@@ -156,20 +164,23 @@ export function generateSkillConfigCommand(skillId, name, commandsDir, options =
   if (!fs.existsSync(schemaPath) || !fs.statSync(schemaPath).isFile()) {
     throw new Error(`Skill '${skillId}' in ${repoRoot} has no core/config.schema.json; deploy the layered skill first`);
   }
-  fs.mkdirSync(commandsDir, { recursive: true });
   const commandPath = path.join(commandsDir, `${name}.mjs`);
+  assertOutsideRepoAgent(commandPath);
+  fs.mkdirSync(commandsDir, { recursive: true });
   if (fs.existsSync(commandPath)) throw new Error(`Command '${name}' already exists`);
 
   const content = `// Generated repo-layer config command for skill ${skillId}; the contract is .agent/skills/${skillId}/core/config.schema.json.
 import fs from 'node:fs';
 import path from 'node:path';
-import { fileURLToPath, pathToFileURL } from 'node:url';
+import { pathToFileURL } from 'node:url';
 
 const skillId = ${JSON.stringify(skillId)};
 const name = ${JSON.stringify(name)};
 
 export async function run(argv = process.argv) {
-  const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
+  const cwd = process.cwd();
+  const schema = path.join('.agent', 'skills', skillId, 'core', 'config.schema.json');
+  const repoRoot = fs.existsSync(path.join(cwd, schema)) ? cwd : ${JSON.stringify(repoRoot)};
   const candidate = path.join(repoRoot, '.agent', 'skills', 'total-recall', 'src', 'cli', 'skill-config.mjs');
   const { runSkillConfig } = await import(pathToFileURL(candidate).href);
   return runSkillConfig(skillId, argv.slice(3), { repoRoot, prefix: 'total-recall ' + name });
@@ -213,8 +224,9 @@ export function commandCreate(options = {}) {
     throw err;
   }
 
-  fs.mkdirSync(commandsDir, { recursive: true });
   const commandPath = path.join(commandsDir, `${name}.mjs`);
+  assertOutsideRepoAgent(commandPath);
+  fs.mkdirSync(commandsDir, { recursive: true });
   if (fs.existsSync(commandPath)) {
     const err = new Error(`Custom command '${name}' already exists.`);
     err.exitCode = EXIT_CODES.ERROR;
@@ -231,7 +243,7 @@ export default async function (args = []) {
 }
 `;
 
-  fs.writeFileSync(commandPath, fileContent, 'utf8');
+  fs.writeFileSync(commandPath, fileContent, { encoding: 'utf8', flag: 'wx' });
   return commandPath;
 }
 
@@ -275,13 +287,19 @@ export default async function (args = []) {
 }
 `;
 
-  fs.writeFileSync(commandPath, fileContent, 'utf8');
+  assertOutsideRepoAgent(commandPath);
+  if (path.resolve(commandPath).startsWith(storeRoot() + path.sep)) {
+    atomicStoreWrite(assertStoreWrite(commandPath), fileContent, fs.statSync(commandPath).mode & 0o777);
+  } else {
+    fs.writeFileSync(commandPath, fileContent, 'utf8');
+  }
   return commandPath;
 }
 
 export function commandRemove(name, commandsDir) {
   safeCommandName(name);
   const commandPath = path.join(commandsDir, `${name}.mjs`);
+  assertOutsideRepoAgent(commandPath);
   if (!fs.existsSync(commandPath)) {
     const err = new Error(`Custom command '${name}' does not exist.`);
     err.exitCode = EXIT_CODES.ERROR;
@@ -299,6 +317,7 @@ export function commandList(targets = []) {
       for (const f of files) {
         const fullPath = path.join(t.dir, f);
         const name = f.replace(/\.mjs$/, '');
+        if (t.names && !t.names.has(name)) continue;
         results.push({
           name,
           scope: t.scope || 'project',

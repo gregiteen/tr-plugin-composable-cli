@@ -20,16 +20,24 @@ import { detectShadow, getCommandTargets, shadowWarning } from '../src/resolve.m
 
 let tmpDir;
 let commandsDir;
+let home;
+let store;
 
 beforeEach(() => {
-  tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'tr-composable-test-'));
-  commandsDir = path.join(tmpDir, 'commands');
+  tmpDir = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'tr-composable-test-')));
+  home = process.env.HOME;
+  store = process.env.TR_COMMAND_STORE;
+  process.env.HOME = tmpDir;
+  process.env.TR_COMMAND_STORE = path.join(tmpDir, '.agent/skills/total-recall/commands');
+  commandsDir = path.join(process.env.TR_COMMAND_STORE, 'global');
   fs.mkdirSync(commandsDir, { recursive: true });
 });
 
 afterEach(() => {
   fs.rmSync(tmpDir, { recursive: true, force: true });
   process.exitCode = 0;
+  if (home === undefined) delete process.env.HOME; else process.env.HOME = home;
+  if (store === undefined) delete process.env.TR_COMMAND_STORE; else process.env.TR_COMMAND_STORE = store;
 });
 
 test('safeCommandName validates kebab-case command identifiers', () => {
