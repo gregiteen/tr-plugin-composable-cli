@@ -32,7 +32,7 @@ import { assertOutsideRepoAgent, assertStoreWrite, atomicStoreWrite, bucketFor, 
 import { groupIds, legacyGroupDir, projectIdentity, projectRoot, resolveStoreCommand } from './src/store.mjs';
 import { migrateCommands } from './src/migrate.mjs';
 import { releaseCommands, syncCommands } from './src/release.mjs';
-import { nativeCommands, nativeList, parseNativeCommand, printCommandHelp, printPluginOperationHelp, usageError } from './src/native-command.mjs';
+import { isNativeCommandInvocation, nativeCommands, nativeList, parseNativeCommand, printCommandHelp, printPluginOperationHelp, usageError } from './src/native-command.mjs';
 
 function resolveCommandsDir() {
   const project = projectIdentity();
@@ -103,6 +103,23 @@ function locateTest(args) {
 }
 
 const IMPLEMENTED = {
+  status: async (args) => {
+    const status = {
+      plugin: 'composable-cli',
+      implemented: Object.keys(IMPLEMENTED),
+      store: storeRoot(),
+      scope: {
+        project: resolveCommandsDir(),
+        global: bucketFor({ scope: 'global' }),
+      },
+    };
+    if (args.includes('--json')) console.log(JSON.stringify(status));
+    else {
+      console.log(`Composable CLI v0.2.0 — implemented subcommands: ${status.implemented.join(', ')}`);
+      console.log(`Project commands: ${status.scope.project}`);
+      if (status.scope.global) console.log(`Global commands: ${status.scope.global}`);
+    }
+  },
   library: async (args) => {
     const catalog = await buildCliLibrary();
     const index = args.indexOf('--plugin');
@@ -168,7 +185,7 @@ const IMPLEMENTED = {
       throw error;
     }
 
-    console.log(` Created command: ${name} -> ${commandPath} (${scope})`);
+    return ` Created command: ${name} -> ${commandPath} (${scope})`;
   },
 
   read: async (args) => {
@@ -222,7 +239,7 @@ const IMPLEMENTED = {
       throw error;
     }
 
-    console.log(` Updated command: ${name}`);
+    return ` Updated command: ${name}`;
   },
 
   remove: async (args) => {
@@ -231,16 +248,16 @@ const IMPLEMENTED = {
     const docPath = path.join(dir, `${name}.md`);
     if (fs.existsSync(docPath)) deleteCommandDocument(docPath);
     commandRemove(name, dir);
-    console.log(` Removed command: ${name}`);
+    return ` Removed command: ${name}`;
   },
 
-  list: async (args) => {
+  list: async (args, { nativeJson }) => {
     const json = args.includes('--json');
     const targets = getCommandTargets({ cwd: process.cwd() })
       .filter(target => !args.includes('--global') || target.scope === 'global');
     const items = commandList(targets);
     if (json) {
-      console.log(JSON.stringify(args.includes('--paths') ? items : await nativeList(items, COMMAND_NAME)));
+      console.log(JSON.stringify(nativeJson && !args.includes('--paths') ? await nativeList(items, COMMAND_NAME) : items));
     } else {
       if (!items.length) {
         console.log('No custom commands found.');
@@ -307,7 +324,7 @@ const IMPLEMENTED = {
     }
     const dir = writeDir(detectScope(args), name);
     rollback(name, version, dir);
-    console.log(` Rolled back '${name}' to v${version}`);
+    return ` Rolled back '${name}' to v${version}`;
   },
 
   'test-path': async (args) => {
@@ -315,7 +332,7 @@ const IMPLEMENTED = {
     console.log(args.includes('--json') ? JSON.stringify({ ok: true, ...found }) : found.testFile);
   },
 
-  test: async (args) => {
+  test: async (args, { nativeJson }) => {
     const found = locateTest(args);
     const env = { ...process.env };
     delete env.NODE_TEST_CONTEXT;
@@ -326,11 +343,13 @@ const IMPLEMENTED = {
       exitCode: execution.status ?? null, signal: execution.signal ?? null,
       stdout: execution.stdout ?? '', stderr: execution.stderr ?? '', error: execution.error?.code ?? null };
     if (!result.ok) process.exitCode = result.exitCode || EXIT_CODES.ERROR;
-    if (args.includes('--json')) console.log(JSON.stringify(result));
+    if (args.includes('--json') && (!nativeJson || result.ok)) console.log(JSON.stringify(result));
     else {
-      if (result.stdout) console.log(result.stdout.trimEnd());
+      const report = nativeJson && !result.ok ? console.error : console.log;
+      if (result.stdout) report(result.stdout.trimEnd());
       if (result.stderr) console.error(result.stderr.trimEnd());
       if (result.error) console.error(`Could not finish the test process: ${result.error}`);
+      if (nativeJson && result.signal) console.error(`Test process stopped by ${result.signal}`);
     }
   },
 
@@ -452,61 +471,44 @@ export async function run(argv = [], dependencies = {}) {
   const raw = Array.isArray(argv) ? argv.slice(3) : [];
   const invocation = parseNativeCommand(raw);
   const { sub } = invocation;
-  const hasOperation = sub === 'status' || Object.hasOwn(IMPLEMENTED, sub);
+  const hasOperation = Object.hasOwn(IMPLEMENTED, sub);
   const useNative = nativeCommands.has(sub) || !hasOperation;
   const args = useNative ? invocation.args : raw.slice(1);
   const json = raw.includes('--json');
+  const nativeJson = json && isNativeCommandInvocation(argv);
   const help = raw.includes('--help') || raw.includes('-h');
 
-  if (!sub || sub === '--help' || sub === '-h') return printCommandHelp();
-  if (help && !useNative) return printPluginOperationHelp(sub, args);
-  if (help && invocation.name !== '--help' && invocation.name !== '-h') return printCommandHelp();
-
-  if (sub === 'status') {
-    const status = {
-      plugin: 'composable-cli',
-      implemented: ['status', ...Object.keys(IMPLEMENTED)],
-      store: storeRoot(),
-      scope: {
-        project: resolveCommandsDir(),
-        global: bucketFor({ scope: 'global' }),
-      },
-    };
-    if (json) console.log(JSON.stringify(status));
-    else {
-      console.log(`Composable CLI v0.2.0 — implemented subcommands: ${status.implemented.join(', ')}`);
-      console.log(`Project commands: ${status.scope.project}`);
-      if (status.scope.global) console.log(`Global commands: ${status.scope.global}`);
-    }
-    return;
-  }
-
   try {
+    if (!sub || sub === '--help' || sub === '-h') return await printCommandHelp();
+    if (help && !useNative) return await printPluginOperationHelp(sub, args);
+    if (help && invocation.name !== '--help' && invocation.name !== '-h') return await printCommandHelp();
+
     if (useNative) validateNativeCommand(invocation);
     if (!hasOperation) {
       console.error(`Unknown action: ${sub}`);
-      await printCommandHelp();
+      if (!nativeJson) await printCommandHelp();
       process.exitCode = EXIT_CODES.ERROR;
       return;
     }
-    const execute = () => IMPLEMENTED[sub](args, dependencies);
+    const execute = () => IMPLEMENTED[sub](args, { ...dependencies, nativeJson });
     const leased = STORE_MUTATIONS.has(sub) && !(sub === 'migrate' && args.includes('--dry-run'));
     const result = await (leased ? withCommandStoreLease(execute) : execute());
     // The legacy host compiler writes repository state without discovering store commands.
     if (MUTATIONS.has(sub) && dependencies.compile) await compileCommandMutation(args, dependencies);
+    if (typeof result === 'string') console.log(result);
     if (sub === 'promote') console.log(json ? JSON.stringify({ ok: true, ...result }) : `Promoted '${result.name}' to ${result.plugin} (${result.handler})`);
     if (sub === 'migrate') {
-      if (json) console.log(JSON.stringify({ ok: result.errors.length === 0, ...result }));
-      else {
+      if (json && (!nativeJson || !result.errors.length)) console.log(JSON.stringify({ ok: result.errors.length === 0, ...result }));
+      if (!json) {
         console.log(`${result.dryRun ? 'Dry run: ' : ''}${result.imported} import(s), ${result.skipped} skip(s), ${result.conflicts.length} conflict(s), ${result.removed.length} legacy folder(s) removed.`);
         for (const conflict of result.conflicts) console.log(`Conflict: ${conflict.path} — kept ${conflict.kept}, archived ${conflict.archived}`);
-        for (const error of result.errors) console.error(`${error.path}: ${error.error}`);
       }
+      if (nativeJson || !json) for (const error of result.errors) console.error(`${error.path}: ${error.error}`);
     }
     if (sub === 'release') console.log(json ? JSON.stringify({ ok: true, ...result }) : `Wrote ${result.commands} command(s) to ${result.bundle} (SHA-256 ${result.bundle_sha256}, published: false)`);
     if (sub === 'sync') console.log(json ? JSON.stringify({ ok: true, ...result }) : `Installed ${result.installed} released command(s) for ${result.node}`);
   } catch (err) {
-    if (json) console.log(JSON.stringify({ ok: false, error: err.message }));
+    if (json && !nativeJson) console.log(JSON.stringify({ ok: false, error: err.message }));
     else console.error(`Error: ${err.message}`);
     process.exitCode = err.exitCode || 1;
   }

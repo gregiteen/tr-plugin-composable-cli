@@ -1,6 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { fixture, snapshot } from './command-store-fixture.mjs';
+import fs from 'node:fs';
+import path from 'node:path';
+import { fixture, packageRoot, put, snapshot } from './command-store-fixture.mjs';
 
 const host = { host: true, overrides: { TR_COMMAND_NO_COMPILE: '1' } };
 
@@ -41,6 +43,66 @@ test('native command list JSON retains its item shape and global filtering', t =
   assert.deepEqual(f.json(['list', '-g'], host), [
     { name: 'shared-name', scope: 'global', description: 'Global command.', risk: 'write', shadows: [] },
   ]);
+});
+
+test('plugin list JSON defaults to source paths while native command list keeps shadow scopes', t => {
+  const f = fixture(t);
+  f.discoverPlugin();
+  f.invoke(['create', 'path-check', 'return 0;', '--global', '--description', 'Path check.', '--risk', 'read'], host);
+  const plugin = { ...host, namespace: 'composable-cli' };
+  assert.deepEqual(f.json(['list'], plugin), [{
+    name: 'path-check', scope: 'global', path: path.join(f.store, 'global/path-check.mjs'),
+    description: 'Path check.', risk: 'read',
+  }]);
+  assert.deepEqual(f.json(['list'], host), [{
+    name: 'path-check', scope: 'global', description: 'Path check.', risk: 'read', shadows: [],
+  }]);
+  assert.deepEqual(f.json(['list', 'command'], plugin), f.json(['list'], plugin));
+  const hostExecutable = path.join(f.root, 'installed command launcher');
+  fs.symlinkSync(path.join(packageRoot, 'bin/total-recall.mjs'), hostExecutable);
+  for (const options of [host, plugin]) {
+    assert.deepEqual(f.json(['list'], { ...options, hostExecutable }), f.json(['list'], options));
+  }
+});
+
+test('native read --json keeps the original stderr error and leaves stdout empty', t => {
+  const f = fixture(t);
+  const options = { ...host, status: 1 };
+  const args = ['read', 'missing', '--json'];
+  const original = f.invoke(args, options);
+  assert.equal(original.stdout, '');
+  assert.match(original.stderr, /^Error: Custom command 'missing' does not exist in /);
+  f.discoverPlugin();
+  const result = f.invoke(args, options);
+  assert.equal(result.stdout, original.stdout);
+  assert.equal(result.stderr, original.stderr.replace(path.join(f.home, '.agent/commands'),
+    f.json(['status'], host).scope.project));
+  const plugin = { ...options, namespace: 'composable-cli' };
+  const pluginResult = f.invoke(args, plugin);
+  assert.equal(pluginResult.stderr, '');
+  assert.deepEqual(JSON.parse(pluginResult.stdout), { ok: false, error: result.stderr.trim().slice('Error: '.length) });
+});
+
+test('native JSON errors stay on stderr for validation, dispatch and reported operation failures', t => {
+  const f = fixture(t);
+  f.discoverPlugin();
+  const bucket = f.json(['status'], host).scope.project;
+  f.invoke(['create', 'test-failure', 'return 0;'], host);
+  put(path.join(bucket, 'test-failure.test.mjs'),
+    "import test from 'node:test'; test('fixture fails', () => { throw Error('fixture test error'); });");
+  put(path.join(f.cwd, '.agent/commands/InvalidName.mjs'), 'invalid fixture name');
+  const cases = [
+    [['create', 'doctor'], 2, /is a built-in Total Recall command/],
+    [['unregistered', 'example'], 1, /Unknown action: unregistered/],
+    [['sync'], 2, /Usage: command sync/],
+    [['test', 'test-failure'], 1, /fixture test error/],
+    [['migrate', '--dry-run'], 1, /InvalidName\.mjs/],
+  ];
+  for (const [args, status, diagnostic] of cases) {
+    const result = f.invoke([...args, '--json'], { ...host, status });
+    assert.equal(result.stdout, '', args.join(' '));
+    assert.match(result.stderr, diagnostic);
+  }
 });
 
 test('native command preserves usage and operation error exits', async t => {

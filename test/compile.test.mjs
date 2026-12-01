@@ -40,7 +40,19 @@ test('real create/update/remove compile after writes; reads and failed writes do
   await invoke(['update', 'missing', 'return 3;']);
   assert.equal(states.length, 3); assert.equal(process.exitCode, 1);
   process.exitCode = undefined;
-  await run(['node', 'total-recall', 'composable-cli', 'create', 'changed', 'return 4;'], { compile: async () => ({ ok: false, error: 'broken compiler' }) });
+  const stdout = [];
+  const stderr = [];
+  const { log, error } = console;
+  try {
+    console.log = value => stdout.push(value);
+    console.error = value => stderr.push(value);
+    await run(['node', 'total-recall', 'command', 'create', 'changed', 'return 4;', '--json'],
+      { compile: async () => ({ ok: false, error: 'broken compiler' }) });
+  } finally {
+    Object.assign(console, { log, error });
+  }
+  assert.deepEqual(stdout, []);
+  assert.match(stderr.join('\n'), /broken compiler/);
   assert.equal(process.exitCode, 1); assert.ok(fs.existsSync(path.join(bucket, 'changed.mjs')));
   assert.equal(snapshot(path.join(root, '.agent')), null);
 });

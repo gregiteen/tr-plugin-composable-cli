@@ -1,7 +1,7 @@
 # COMPOSABLE_CLI_COMMAND_STORE — Development Plan
 
 1. Store root, project identity and metadata fields; SSSS vault inside the store. Tests: no file is created under any repository `.agent/`.
-2. Metadata resolution with legacy fallback. Tests: project match by remote from a differently named checkout, group, and global. Exercise native help, list JSON, error exits, built-in refusal and the two-match shadow trigger through the installed-host CLI with fixture state.
+2. Metadata resolution with legacy fallback. Tests: project match by remote from a differently named checkout, group, and global. Exercise native help, list JSON, error exits, built-in refusal and the two-match shadow trigger through the installed-host CLI with fixture state. Run both CLI spellings to verify their default list shapes and verify native stderr for validation, dispatch and operation failures with JSON requested.
 3. `migrate`. Tests: import from all legacy locations, collision report, legacy folder kept until every command resolves.
 4. `release` and `sync` with hash verification and `nodes` targeting.
 5. Wire core dispatch and instruction/catalog projections to the plugin's store resolver with a compilation path that avoids repository `.agent` writes. Verify legacy fallback and store dispatch on the Mac mini, then bump the version, follow the push protocol, and install on every node.

@@ -144,7 +144,7 @@ export class ComposableCliHome extends HTMLElement {
     this.render();
     const [status, list] = await Promise.allSettled([
       this.call('status', ['--json']),
-      this.call('list', ['--json', '--paths']),
+      this.call('list', ['--json']),
     ]);
     this.status = this.settle(status, data => data && typeof data === 'object' && Array.isArray(data.implemented));
     const commands = this.settle(list, Array.isArray);

@@ -5,6 +5,7 @@
 - [x] `migrate` (plan 3). Verified in `test/migrate.test.mjs`.
 - [x] `release` and `sync` (plan 4). Verified in `test/release-sync.test.mjs` and through the native CLI in `test/compile.test.mjs`.
 - [x] Restore native CLI help, list JSON, input exits, built-in refusal and the two-match shadow warning. Verified in `test/native-command-compatibility.test.mjs`.
+- [x] Restore native JSON error streams and the plugin's default path-bearing list through both host CLI spellings. Verified in `test/native-command-compatibility.test.mjs` and `test/compile.test.mjs`.
 - [ ] Core `composedCommandDirectories` and `commandScopeDirectories` consume `storeCommandDirectories` in Total Recall (blocks plan 5)
 - [ ] Gates, release, install on every node (plan 5)
 - [ ] Fleet migration and cloud service verification (plan 6)
@@ -21,3 +22,6 @@
 - `2026-12-01T01:11Z` | Codex | Ran the new native CLI regression suite against the `b6e0129` implementation. Node reported 11 tests, 0 passes and 11 failures. |
 - `2026-12-01T01:13Z` | Codex | Reused the host's help, built-in inventory and command description reader. Restored list JSON, native input exits and the second-match warning. The same focused suite reported 11 tests and 11 passes. The Home panel requests the separate path-bearing view with `--paths`. |
 - `2026-12-01T01:15Z` | Codex | `npm test` passed 75 of 75 tests with 0 failures, cancellations or skips. `npm run validate` exited 0 with 307 of 307 counted checks passed across the same eleven suites listed above. `total-recall code-quality plugin-check` passed. All command exercises used isolated fixtures. |
+- `2026-12-01T01:20Z` | Codex | Reproduced missing path fields and native stdout errors through the host CLI at `17f5a41`. With the new regression tests, the focused suite reported 14 tests, 11 passes and 3 failures. |
+- `2026-12-01T01:23Z` | Codex | Restored both default list contracts and native stderr for JSON failures. The focused native and compiler suites passed 20 of 20, including both spellings through a symlinked host executable. |
+- `2026-12-01T01:23Z` | Codex | On the Mac mini with the checkout's installed Total Recall 3.52.9, `npm test` reported 78 tests, 78 passes and 0 failures, cancellations or skips. `npm run validate` exited 0 with 307 of 307 counted checks passed across the eleven conformance suites above. `total-recall code-quality plugin-check` passed. All command-store operations used isolated fixtures. |

@@ -1,5 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
+import { spawnSync } from 'node:child_process';
 import { createRequire } from 'node:module';
 import { pathToFileURL } from 'node:url';
 import { EXIT_CODES } from './contract.mjs';
@@ -16,6 +17,42 @@ function loadHostModule(file) {
 }
 
 export const { CLI_COMMANDS } = await loadHostModule('core/cli-commands.mjs');
+
+function isHostScript(script, host) {
+  try { return fs.realpathSync(script) === host; } catch { return false; }
+}
+
+export function isNativeCommandInvocation(argv) {
+  if (argv[2] === 'command') return true;
+  if (argv[2] !== 'composable-cli' || process.env.TR_PLUGIN_ID !== 'composable-cli' ||
+      process.env.TR_PLUGIN_COMMAND_MODE !== 'cli' || !process.env.TOTAL_RECALL_BIN) return false;
+
+  // The legacy runner forwards only the manifest's primary name. Recover the spelling
+  // from the direct CLI parent for output formatting. The arguments stay in this process.
+  try {
+    const host = fs.realpathSync(process.env.TOTAL_RECALL_BIN);
+    if (process.platform === 'linux') {
+      const parent = fs.readFileSync(`/proc/${process.ppid}/cmdline`, 'utf8').split('\0');
+      if (parent.at(-1) === '') parent.pop();
+      const verbIndex = parent.length - (argv.length - 3) - 1;
+      return parent[verbIndex] === 'command' && isHostScript(parent[verbIndex - 1], host);
+    }
+    if (process.platform === 'darwin') {
+      const { status, stdout } = spawnSync('/bin/ps', ['-ww', '-p', String(process.ppid), '-o', 'command='],
+        { encoding: 'utf8', timeout: 1000, maxBuffer: 1024 * 1024 });
+      if (status !== 0) return false;
+      const line = stdout.trimStart();
+      const executableEnd = line.startsWith(process.execPath + ' ') ? process.execPath.length : line.indexOf(' ');
+      if (executableEnd < 0) return false;
+      const scriptAndArgs = line.slice(executableEnd + 1);
+      for (const match of scriptAndArgs.matchAll(/ (command|composable-cli)(?= |\n|$)/g)) {
+        const script = scriptAndArgs.slice(0, match.index);
+        if (isHostScript(script, host)) return match[1] === 'command';
+      }
+    }
+  } catch { /* The host process may no longer expose its arguments. */ }
+  return false;
+}
 
 export async function printCommandHelp() {
   // Only ask the old handler for help. The plugin owns all command writes.

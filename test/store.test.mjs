@@ -31,7 +31,7 @@ test('store CRUD, history, test execution and bundle operations leave repository
   assert.deepEqual(json('history', 'hello').versions, [1]);
   invoke('rollback', 'hello', '1');
   assert.match(invoke('read', 'hello').stdout, /return 1/);
-  assert.deepEqual(Object.keys(json('list', '--paths')[0]), ['name', 'scope', 'path', 'description', 'risk']);
+  assert.deepEqual(Object.keys(json('list')[0]), ['name', 'scope', 'path', 'description', 'risk']);
   const testFile = put(path.join(bucket, 'hello.test.mjs'), "import test from 'node:test'; test('pass', () => {});");
   assert.equal(json('test-path', 'hello').testFile, testFile);
   assert.equal(json('test', 'hello').ok, true);

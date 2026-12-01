@@ -34,10 +34,11 @@ export function fixture(t) {
     TR_PLUGIN_CONFIG: '{}', TR_PACKAGE_ROOT: packageRoot, TR_PLUGIN_COMMAND_MODE: 'cli',
     AGENT_DIR: path.join(home, '.agent'), TR_RUNTIME_PLUGINS_DIR: path.join(brain, 'plugins') };
 
-  function invoke(args, { inRepo = cwd, overrides = {}, status = 0, host = false } = {}) {
-    const entry = host ? [path.join(packageRoot, 'bin/total-recall.mjs')] :
+  function invoke(args, { inRepo = cwd, overrides = {}, status = 0, host = false,
+    namespace = host ? 'command' : 'composable-cli', hostExecutable } = {}) {
+    const entry = hostExecutable ? [] : host ? [path.join(packageRoot, 'bin/total-recall.mjs')] :
       [path.join(packageRoot, 'src/core/plugin-runner-child.mjs'), cli];
-    const execution = spawnSync(process.execPath, [...entry, 'command', ...args],
+    const execution = spawnSync(hostExecutable || process.execPath, [...entry, namespace, ...args],
       { cwd: inRepo, env: { ...process.env, ...env, ...overrides }, encoding: 'utf8' });
     assert.equal(execution.status, status, execution.error?.message || execution.stderr || execution.stdout);
     return execution;

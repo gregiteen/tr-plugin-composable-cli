@@ -16,7 +16,7 @@ This skill is provided by the `composable-cli` Total Recall capability plugin.
 ```bash
 npx total-recall composable-cli status
 npx total-recall composable-cli create <name> <code> [--description "..." --risk read|write|money|...]
-npx total-recall composable-cli list [--json] [--paths]
+npx total-recall composable-cli list [--json]
 npx total-recall composable-cli show <name> [--json]
 npx total-recall composable-cli history <name>
 npx total-recall composable-cli upgrade <name>
@@ -37,7 +37,7 @@ total-recall command sync <bundle> [--node <id>] [--sha256 <digest>] [--json]
 
 The composable-cli plugin-state directory holds the shared store, including SSSS records and history. Project commands match the normalized Git origin or the brain's project ID. Set repeatable `--node <id>` flags on create or update to limit visibility.
 
-`list --json` returns one row per effective command with its shadowed scopes. Use `list --json --paths` to inspect the source file for each match.
+`total-recall composable-cli list --json` includes the source file for each match. `total-recall command list --json` returns one row per effective command with its shadowed scopes. Native command failures send diagnostics to stderr even when `--json` is set.
 
 The plugin checks local store entries, released entries, and legacy folders within each scope. Preview imports with `migrate --dry-run`. Keep legacy folders until Total Recall core dispatch and compiled catalogs support the store. `release` builds the local bundle and `sync` verifies its hashes before replacing the read-only copy for the selected node.
 
