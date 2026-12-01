@@ -94,6 +94,30 @@ test('migration removes safe legacy folders by request and retains incomplete fo
   assert.match(f.invoke(['read', 'ready']).stdout, /export default 1/);
 });
 
+test('migration removes a project folder reached through a shared .agent link but never a linked commands folder', t => {
+  const f = fixture(t);
+  const shared = path.join(f.root, 'shared-brain/.agent');
+  put(path.join(shared, 'commands/linked.mjs'), 'export default "linked";');
+  put(path.join(shared, 'skills/keep.md'), 'skill');
+  fs.symlinkSync(shared, path.join(f.cwd, '.agent'), 'dir');
+  const result = f.json(['migrate', '--remove-legacy']);
+  assert.deepEqual(result.errors, []);
+  assert.deepEqual(result.removed, [path.join(f.cwd, '.agent/commands')]);
+  assert.equal(fs.existsSync(path.join(shared, 'commands')), false);
+  assert.equal(fs.readFileSync(path.join(shared, 'skills/keep.md'), 'utf8'), 'skill');
+  assert.match(f.invoke(['read', 'linked']).stdout, /"linked"/);
+
+  const other = f.repo('other', 'https://example.test/org/other');
+  const elsewhere = path.join(f.root, 'elsewhere');
+  put(path.join(elsewhere, 'kept.mjs'), 'export default "kept";');
+  fs.mkdirSync(path.join(other, '.agent'));
+  fs.symlinkSync(elsewhere, path.join(other, '.agent/commands'), 'dir');
+  const linked = f.json(['migrate', '--remove-legacy'], { inRepo: other });
+  assert.equal(linked.removed.includes(path.join(other, '.agent/commands')), false);
+  assert.ok(fs.lstatSync(path.join(other, '.agent/commands')).isSymbolicLink());
+  assert.ok(fs.existsSync(path.join(elsewhere, 'kept.mjs')));
+});
+
 test('migration leaves native integration documents in place alongside imported command modules', t => {
   const f = fixture(t);
   const source = put(path.join(f.brain, 'integrations', 'integration-helper.mjs'), 'export default 1;');

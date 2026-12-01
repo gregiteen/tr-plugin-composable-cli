@@ -68,3 +68,4 @@ Each trial used the same handler and subcommand declarations in a separate tempo
 | Omit both | 0, manifest help | 0, native help | 2, native invalid-name diagnostic | 1, missing-name usage |
 
 The native builtin reached by omitting the alias still manages legacy folders and lacks the new store operations. These trials describe the released 3.52.9 host. Core `0d0cdf43` treats self-rendered help as passive so the same manifest can preserve the store route and both help contracts.
+- **A-7 Blue/green releases cannot clean their legacy folder.** `cleanupSource` (`src/migrate.mjs`) refused any folder whose real path differs from its listed path. A release whose `.agent` links to one shared project brain (portfolio-site cloud: `/opt/portfolio-site-<date>/.agent` → `/opt/portfolio-site/.agent`) kept `.agent/commands/jsn.mjs` after a verified import, violating `invariants-07d20201`.
