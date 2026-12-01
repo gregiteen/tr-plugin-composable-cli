@@ -1,12 +1,12 @@
 {
-  "startedAt": "2026-11-12T21:41:33.450Z",
-  "completedAt": "2026-11-12T21:43:41.164Z",
-  "sourceCommit": "7d4fdc1ba1501667464ed9b3338f6f1bc1954609",
+  "startedAt": "2026-11-18T12:21:56.552Z",
+  "completedAt": "2026-11-18T12:22:10.234Z",
+  "sourceCommit": "9c97f61c812c57ae439fff1343606d8461c43624",
   "action": "refreshed",
   "mode": "update",
   "exitCode": 0,
   "signal": null,
   "error": "",
-  "stdout": "Ingesting from LangSmith…\nLangSmith is not configured for this repository.\nPlanning repository wiki\nDocumenting page 1 of 5 · /openwiki/architecture.md\nDocumenting page 2 of 5 · /openwiki/architecture/command-system.md\nDocumenting page 3 of 5 · /openwiki/concepts/command-system.md\nDocumenting page 4 of 5 · /openwiki/workflows/command-execution.md\nDocumenting page 5 of 5 · /openwiki/quickstart.md\nFinalizing repository wiki\n5 OpenWiki page(s) still carry code-derived frontmatter (openwiki_generated: true) and await enrichment on a later run: ide.md, memory.md, README.md, secrets.md, skills.md\n5 OpenWiki page(s) have no description yet, so their index link shows none: ide.md, memory.md, README.md, secrets.md, skills.md\n",
+  "stdout": "Ingesting from LangSmith…\nLangSmith is not configured for this repository.\nResuming repository wiki planning\nFinalizing repository wiki\n5 OpenWiki page(s) still carry code-derived frontmatter (openwiki_generated: true) and await enrichment on a later run: ide.md, memory.md, README.md, secrets.md, skills.md\n5 OpenWiki page(s) have no description yet, so their index link shows none: ide.md, memory.md, README.md, secrets.md, skills.md\n",
   "stderr": ""
 }

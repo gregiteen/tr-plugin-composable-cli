@@ -13,7 +13,7 @@
     "@gregiteen/ssss-cli": "0.14.6"
   },
   "devDependencies": {
-    "total-recall-brain": "3.50.1"
+    "total-recall-brain": "3.52.9"
   },
   "license": "MIT",
   "files": [

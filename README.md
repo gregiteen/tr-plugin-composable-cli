@@ -2,6 +2,26 @@
 
 Total Recall composable CLI plugin: create, compose, register, test and safely run custom verbs; every command listed in the instruction surfaces.
 
+## Quick start
+
+Run these commands with the installed Total Recall CLI. Inspect available operations before composing or running a saved command.
+
+### First workflow
+
+```sh
+total-recall composable-cli status --json
+```
+
+Read implemented operations and the current project and global command scope.
+
+[Local CLI screenshot](docs/projects/in-progress/COMPOSABLE_CLI_QUICKSTART/quickstart.png) · [Project tracker](docs/projects/in-progress/COMPOSABLE_CLI_QUICKSTART/COMPOSABLE_CLI_QUICKSTART_PROJECT_TRACKER.md)
+
+### Practical workflow
+
+Run `total-recall composable-cli library --plugin code-quality --json` to inspect the installed operation declarations for `code-quality`. For an existing trusted custom command, `total-recall composable-cli test-path COMMAND_NAME --json` locates its registered test. Only run `total-recall composable-cli test COMMAND_NAME --json` after reviewing the test source.
+
+Installed operations and custom commands use distinct metadata. The test runner executes code in a bounded subprocess. Creating, updating, promoting or rolling back a command changes its authorized scope.
+
 ## Status — Implementation in progress
 
 See `docs/projects/in-progress/` for the audit, PRD, architecture, development plan and tracker.
