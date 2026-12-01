@@ -19,6 +19,8 @@
 - **A-13 Originless project registration regressed.** The old directory-scoped CLI registered commands without a Git origin or project ID. Store registration rejects these projects, including the fixtures in core's command, skill-config and plugin-import specs.
 - **A-14 Scratch checks beyond the old paths exposed two compatibility issues.** The generated skill-config command loads its runtime from the project brain instead of the running Total Recall package. Core's `composeImportedPlugin` checks the old project command directory for duplicates and masks the store's duplicate diagnostic as a generic registration failure.
 
+- **A-15 Deployment identity mismatch (tracker gap A-6).** A release without Git metadata can have a different brain project ID from its checkout. The current resolver ignores npm's `repository` field. It also has no way to move registrations indexed under an older brain ID or canonical path.
+
 ## Decision
 
 `composable-cli-single-command-store` (Greg, 2026-12-01): one store owned by composable-cli in its plugin-state directory on the Mac mini; scope and target nodes are metadata; hash-pinned release to every enrolled node; repositories hold no `.agent/commands`.

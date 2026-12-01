@@ -7,6 +7,7 @@
    - Compare both CLI spellings against `e845891` for namespace and verb help, bare and unknown commands, and each verb's JSON success, errors and exit codes. Record deliberate store differences and test any compatibility fixes.
    - Exercise a generated skill-config command through core dispatch without a project-local copy of the runtime.
 3. `migrate`. Tests: import from all legacy locations, collision report, legacy folder kept until every command resolves.
+   - Add `command rekey` for existing project-store entries. Verify checkout and deployment identity parity, movement of command artifacts and history, deduplication, repeatability and repository `.agent` write isolation.
 4. `release` and `sync` with hash verification and `nodes` targeting.
 5. Wire core dispatch and instruction/catalog projections to the plugin's store resolver with a compilation path that avoids repository `.agent` writes. Verify legacy fallback and store dispatch on the Mac mini, then bump the version, follow the push protocol, and install on every node.
    - Use a source checkout selected by `TR_PACKAGE_ROOT` to exercise the inactive-help and directory-provider integrations. Verify a direct store-only call from an isolated plugin directory and confirm that the allowlist excludes unregistered, other-node, and incompatible commands.

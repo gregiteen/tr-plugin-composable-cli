@@ -5,7 +5,7 @@ Every registered command lives in one composable-cli-owned store, is authored an
 
 ## Requirements
 1. The store is `<global brain>/plugin-state/composable-cli/commands/` (`TR_PLUGIN_STATE_DIR` for the global composable-cli install). Commands, history snapshots, reports and all SSSS runtime state stay inside it.
-2. `scope: project` commands use the Git origin first, then the Total Recall project ID. Either identity lets commands match across checkout locations. When both are absent, use `path:` followed by the canonical project root so that the checkout can register and resolve its own commands. `scope: group` records the group. A `nodes` field limits a command to named nodes; absent means every node.
+2. `scope: project` commands use the normalized Git origin, then the similarly normalized `package.json` repository string or URL, then the Total Recall project ID, then `path:` followed by the canonical project root. A deployment with the package repository can match its checkout even when their brain IDs differ. `scope: group` records the group. A `nodes` field limits a command to named nodes; absent means every node.
 3. Resolution order is unchanged for callers: built-in, project, group, global, plugin manifest. Project and group matching read metadata.
 4. `total-recall command release` publishes the store as a hash-pinned bundle; `total-recall command sync` on a node installs the bundle read-only and verifies every hash. Registering on a non-home node works locally and is flagged as unreleased.
 5. `total-recall command migrate` imports every legacy location on the node it runs on (project `.agent/commands`, group dirs, `~/.agent/commands`, `integrations/`), keeps the newest version when names collide and reports the conflict, and removes a legacy folder only after the store resolves every command it held.
@@ -17,3 +17,4 @@ Every registered command lives in one composable-cli-owned store, is authored an
 11. Use the host's global agent directory for the store, group definitions and legacy global commands and integrations. Reject repository `.agent` writes even when an environment override or symlink points there.
 12. The exported background execution wrapper captures the command's output in its owner bucket's `reports/` directory. The foreground and background output contracts are preserved.
 13. Generated skill-config commands run with the host's skill-config implementation and the selected project's skill schema.
+14. `command rekey` moves local registrations from the current project's previous identities to its canonical identity under the store lease. It preserves applicable tests and history, records each move once, deduplicates compatible destinations, and reports conflicts without overwriting the affected commands.
