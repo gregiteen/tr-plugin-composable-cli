@@ -1,19 +1,24 @@
 ---
+title: Index
+description: Top-level index of the Composable CLI OpenWiki pages.
+type: overview
+tags: [index]
 okf_version: "0.2"
 ---
 
 # Files
 
-- [Architecture Overview](architecture.md) - High-level overview of the system's architecture, including major components and their interactions.
+- [Quickstart](quickstart.md) - First commands and a map of every page.
+- [Command CLI reference](cli-reference.md) - Subcommands, flags, exit codes.
+- [Architecture Overview](architecture.md) - Modules and their interactions.
 - [IDE personalization](ide.md)
 - [Memory](memory.md)
-- [Quickstart](quickstart.md) - Get started with the composable CLI system by following task-oriented workflows and key concepts.
 - [OpenWiki](README.md)
 - [Secrets & API keys](secrets.md)
 - [Skills](skills.md)
 
 # Directories
 
-- [architecture](architecture/)
-- [concepts](concepts/)
-- [workflows](workflows/)
+- [architecture](architecture/index.md)
+- [concepts](concepts/index.md)
+- [workflows](workflows/index.md)

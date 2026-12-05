@@ -1,44 +1,35 @@
 ---
-type: guide
 title: Quickstart
-description: Get started with the composable CLI system by following task-oriented workflows and key concepts.
-tags: [cli, quickstart, commands]
-sources:
-  - id: openwiki-source-23775c3de52f3ab95a13cb8b
-    resource: repo://README.md
-generated: { by: "openwiki/0.7.3", at: "2026-11-10T22:01:22.041Z" }
-verified:
-  - by: openwiki/0.7.3
-    at: 2026-11-12T21:41:35.656Z
+description: Entry point for the Composable CLI plugin, with the first commands to run and links to every documentation page.
+type: guide
+tags: [cli, quickstart, commands, command-store]
 ---
 
 # Quickstart
 
-This guide helps you quickly get started with the composable CLI system by routing you to essential workflows and concepts.
+The `composable-cli` plugin (version 0.4.4, [plugin.json](../plugin.json)) creates, registers, versions, tests and distributes custom Total Recall commands. The plugin also answers `total-recall command ...`; the two spellings share one handler ([cli.mjs](../cli.mjs)).
 
-## Key Workflows
+## First commands
 
-### 1. Command Execution
-Learn how commands are executed from input to output:
-<!-- openwiki: broken internal link [../workflows/command-execution.md] file "../workflows/command-execution.md" does not exist. Fix the href or restore the target, then delete this comment. -->
-- [Command Execution Workflow](../workflows/command-execution.md)
+```sh
+total-recall composable-cli status --json     # implemented subcommands, store root, project and global buckets
+total-recall composable-cli library --json    # installed plugin operations plus composed commands
+total-recall composable-cli library --plugin code-quality --json
+total-recall composable-cli test-path COMMAND_NAME --json   # locate a test without running it
+total-recall composable-cli test COMMAND_NAME --json        # run the test; review its source first
+```
 
-### 2. Command Resolution
-Understand how commands are resolved across different scopes:
-<!-- openwiki: broken internal link [../concepts/resolution.md] file "../concepts/resolution.md" does not exist. Fix the href or restore the target, then delete this comment. -->
-- [Command Resolution](../concepts/resolution.md)
+`status` is the default when no subcommand is given ([cli.mjs:493](../cli.mjs)). `library --plugin <id>` fails with "Selected plugin is not installed" for an unknown id and returns no composed commands ([cli.mjs:120-135](../cli.mjs)).
 
-### 3. System Architecture
-Explore the architecture of the command system:
-<!-- openwiki: broken internal link [../architecture/command-system.md] file "../architecture/command-system.md" does not exist. Fix the href or restore the target, then delete this comment. -->
-- [Command System Architecture](../architecture/command-system.md)
+## Where to read next
 
-## Next Steps
-- [Create your first command](https://example.com/docs/create-command)
-- [Explore command registry](https://example.com/docs/registry)
-<!-- openwiki: broken internal link [../concepts/risk-management.md] file "../concepts/risk-management.md" does not exist. Fix the href or restore the target, then delete this comment. -->
-- [Learn about risk management](../concepts/risk-management.md)
+- [Command CLI reference](cli-reference.md): every subcommand, flag and exit code.
+- [Architecture overview](architecture.md) and [Command System Architecture](architecture/command-system.md): modules and how they fit.
+- [Command store](architecture/command-store.md): where commands live on disk, buckets, released generations.
+- [Registry](architecture/registry.md): `cli_command` documents, history and rollback.
+- [Command System concept](concepts/command-system.md), [Resolution System](concepts/resolution.md), [Project identity](concepts/project-identity.md), [Risk management](concepts/risk-management.md).
+- [Command Execution Workflow](workflows/command-execution.md) and [Store maintenance: migrate, rekey, release, sync](workflows/store-maintenance.md).
+- [Skills](skills.md), [Memory](memory.md), [Secrets](secrets.md), [IDE personalization](ide.md), [OpenWiki](README.md).
+- Section indexes: [architecture](architecture/index.md), [concepts](concepts/index.md), [workflows](workflows/index.md), [top index](index.md).
 
-## Additional Resources
-- [Complete CLI Documentation](https://example.com/docs/cli)
-- [Command Reference](https://example.com/docs/commands)
+Sources: [README.md](../README.md), [plugin.json](../plugin.json), [cli.mjs](../cli.mjs).

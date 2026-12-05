@@ -1,7 +1,8 @@
 ---
-type: "Reference"
 title: "OpenWiki"
-openwiki_generated: true
+description: "Explains the role of OpenWiki next to the memory vault in a Total Recall brain."
+type: reference
+tags: [openwiki]
 ---
 
 # OpenWiki

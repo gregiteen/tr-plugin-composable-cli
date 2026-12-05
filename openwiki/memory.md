@@ -1,7 +1,8 @@
 ---
-type: "Reference"
 title: "Memory"
-openwiki_generated: true
+description: "Shows the Total Recall CLI commands used to remember, recall and compile durable memory."
+type: reference
+tags: [openwiki]
 ---
 
 # Memory

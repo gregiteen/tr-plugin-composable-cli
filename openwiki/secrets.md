@@ -1,7 +1,8 @@
 ---
-type: "Reference"
 title: "Secrets & API keys"
-openwiki_generated: true
+description: "States that credentials belong in the Total Recall secrets store and never in wiki pages."
+type: reference
+tags: [openwiki]
 ---
 
 # Secrets & API keys

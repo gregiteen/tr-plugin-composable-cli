@@ -1,63 +1,30 @@
 ---
-type: workflow
 title: Command Execution Workflow
-description: Step-by-step guide to the command execution workflow, from input to output.
+description: Step-by-step flow of how a composed command is resolved, gated and executed, including background runs and composition through tr().
+type: guide
 tags: [command, execution, workflow]
-sources:
-  - id: openwiki-source-3daa3c0c2bfe00cb426cf459
-    resource: repo://src/command.mjs
-  - id: openwiki-source-c27eca0aff49be318cf0ed1f
-    resource: repo://src/resolve.mjs
-  - id: openwiki-source-d719311106d6e2d25b428ba8
-    resource: repo://src/risk.mjs
-generated: { by: "openwiki/0.7.3", at: "2026-11-09T21:37:00.248Z" }
-verified:
-  - by: openwiki/0.7.3
-    at: 2026-11-12T21:41:35.656Z
 ---
 
 # Command Execution Workflow
 
-The command execution workflow describes the process of handling and executing commands in the system, from input parsing to final output. This workflow involves several key steps:
+Sources: [src/resolve.mjs](../../src/resolve.mjs), [src/compose.mjs](../../src/compose.mjs), [src/contract.mjs](../../src/contract.mjs), [src/risk.mjs](../../src/risk.mjs), [cli.mjs](../../cli.mjs).
 
-1. **Command Input**: The system receives a command input, which can be a string or structured data.
-2. **Command Resolution**: The input is resolved into an executable command object.
-3. **Command Execution**: The resolved command is executed, producing an output or side effect.
-4. **Output Handling**: The result of the execution is processed and returned.
+## Plugin operations (`composable-cli ...`)
 
-## Detailed Steps
+1. `run(argv)` in [cli.mjs:489](../../cli.mjs) detects native (`total-recall command`) versus plugin invocation, parses flags, and picks the subcommand (default `status`).
+2. `--help` prints the manifest help; unknown subcommands exit 1 (native) or 2 (plugin).
+3. Mutating subcommands run under a store lease ([CLI reference](../cli-reference.md)).
+4. Result printing: strings are logged; `promote`, `migrate`, `rekey`, `release`, `sync` print a JSON envelope `{ ok, ... }` with `--json`. Errors print `{ ok: false, error }` (plugin form with `--json`) or `Error: <message>` and set the exit code (default 1).
 
-### 1. Command Input
-Commands can be provided as raw strings or structured data. The system parses and validates the input to ensure it conforms to expected formats.
+## Running a composed command
 
-### 2. Command Resolution
-The input is resolved into a command object using the resolution system. This involves:
-- **Parsing**: Extracting the command name and arguments.
-- **Validation**: Ensuring the command is valid and authorized.
-- **Resolution**: Mapping the input to an executable command object.
+1. Core resolves `total-recall <name>` using the directories from `storeCommandDirectories` and the legacy folders ([Resolution System](../concepts/resolution.md)).
+2. The command's `run(argv)` or default export executes. Contract flags: `--json`, `--help`, `--background` (only when `background_allowed`).
+3. Under `tr(verb, args)`: resolve; if the file is v2, import it, check the [risk gate](../concepts/risk-management.md), and call the handler with `{ tr, json, dryRun, log }`; otherwise built-ins run as a subprocess with `--json` and the last JSON line is parsed. Secrets go through stdin only.
+4. Exit codes: 0, 1, 2, 3 ([contract.mjs](../../src/contract.mjs)).
 
-### 3. Command Execution
-The resolved command is executed by the system. This step involves:
-- **Invocation**: Calling the command's execution logic.
-- **Side Effects**: Performing any required side effects (e.g., file operations, API calls).
-- **Error Handling**: Managing exceptions or failures during execution.
+## Testing
 
-### 4. Output Handling
-The result of the command execution is processed and returned to the caller. This may include:
-- **Success Output**: The result of a successful execution.
-- **Error Output**: Details of any errors encountered.
-- **Logging**: Recording the execution for auditing or debugging.
+`test-path` locates `<name>.test.mjs`; `test` runs `node --test` on it with `NODE_TEST_CONTEXT` removed, a 120 s timeout, and returns `ok`, exit code, signal and output. Tests are executable code; read them first.
 
-## Example Flow
-
-```mermaid
-flowchart TD
-    A[Command Input] --> B[Parse and Validate]
-    B --> C[Resolve Command]
-    C --> D[Execute Command]
-    D --> E[Handle Output]
-```
-
-## Related Concepts
-- [Command System](../concepts/command-system.md)
-- [Resolution](../concepts/resolution.md)
+Related: [Command System](../concepts/command-system.md).

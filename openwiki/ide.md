@@ -1,7 +1,8 @@
 ---
-type: "Reference"
 title: "IDE personalization"
-openwiki_generated: true
+description: "Lists the connect commands that write managed instruction files for each agent harness."
+type: reference
+tags: [openwiki]
 ---
 
 # IDE personalization

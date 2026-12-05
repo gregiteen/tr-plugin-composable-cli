@@ -1,124 +1,32 @@
 ---
-type: command-system
-title: Command System Architecture  
-description: Describes the architecture and implementation of the CLI command system, including command creation, registration, versioning, and execution workflows.
-tags: [cli, commands, registry]
-sources:
-  - id: openwiki-source-3daa3c0c2bfe00cb426cf459
-    resource: repo://src/command.mjs
-  - id: openwiki-source-f90d4cc4e5fe713bf843ecab
-    resource: repo://src/registry.mjs
-generated: { by: "openwiki/0.7.3", at: "2026-11-10T20:01:54.282Z" }
-verified:
-  - by: openwiki/0.7.3
-    at: 2026-11-12T21:41:35.656Z
+title: Command System Architecture
+description: Describes how commands are created, registered, versioned and executed, including generated plugin and skill-config commands and the background wrapper.
+type: architecture
+tags: [cli, commands, registry, execution]
 ---
 
-The Command System provides the core infrastructure for registering, managing, and executing CLI commands in Total Recall. It handles:
+# Command System Architecture
 
-- Command creation and registration
-- Version control and history tracking  
-- Execution workflows
-- Risk validation and lifecycle management
+Sources: [src/command.mjs](../../src/command.mjs), [src/registry.mjs](../../src/registry.mjs), [src/contract.mjs](../../src/contract.mjs), [src/compose.mjs](../../src/compose.mjs), [cli.mjs](../../cli.mjs).
 
-## Key Components
+## Creating commands
 
-### Command Creation
+`commandCreate` validates the name (`COMMAND_NAME = ^[a-z][a-z0-9-]{0,63}$`), rejects built-in names (the host's `CLI_COMMANDS` plus `help`, `version`, `status`, `recall`, `remember`, `compile`, `resolve`, `secret`, `secrets`, `harness`, `agent`, `mesh`, `brief`, `group`, `groups`, `project-id`, `skill`, `skills`, `plugin`, `plugins`, `app`, `command`, `start`) with exit code 2, and refuses to overwrite an existing file. Three sources:
 
-Commands can be created from:
+1. **Inline code.** The file begins `// Auto-generated custom CLI command: <name>`, followed by `// @description` and `// @risk` tags. In the native form the code is the body of `run(argv)` (with `args` = argv minus the command name) unless it contains `import`/`export`, in which case it is used as a complete module.
+2. **`--from-plugin <dir>`.** Generates a wrapper around a handler declared in that plugin's `plugin.json` `commands[]`; the handler must be a safe relative `.mjs` path that is a regular file inside the plugin. The wrapper supports `--help`, `--json` and, only if the spec has `background: true`, `--background`.
+3. **`--config-for-skill <id>`.** Generates `config|detect|init` commands for a layered skill; requires `.agent/skills/<id>/core/config.schema.json` in the repository and is refused with `--global`.
 
-1. **Inline Code**: Direct JavaScript code snippets (`commandCreate`)
-2. **Plugins**: References to plugin handlers (`generatePluginCommand`)
-3. **Skill Configurations**: Skill-specific configuration commands (`generateSkillConfigCommand`)
+After the file is written, `cli.mjs` writes the registry document ([Registry](registry.md)); if that fails, the new file is removed.
 
-Each command is validated for:
-- Name format (lowercase kebab-case)
-- File path safety
-- Risk level compliance
-- Background execution permissions
+## Execution contract
 
-```javascript
-// Example: Creating a command from inline code
-commandCreate({
-  name: 'custom-task',
-  code: 'console.log("Hello World");',
-  description: 'Example custom command',
-  risk: 'write'  
-});
-```
+[src/contract.mjs](../../src/contract.mjs) defines exit codes OK 0, ERROR 1, USAGE 2, ABSTAIN 3, and `wrapCommandExecution`, which handles `--help`/`-h`, `--json` envelopes `{ ok, exit_code, result }`, and `--background`. A background run is allowed only when the command has `background_allowed`; it opens `<bucket>/reports/<name>-<uuid>.log` (mode `0o600`), spawns a detached child with output redirected to it, and returns `{ ok, pid, report }`.
 
-### Command Registration
+A v2 command is a file with `export const meta = ...` ([contract.mjs `isV2Command`](../../src/contract.mjs)). V2 commands run in-process under `tr()`; other custom commands called through `tr()` return `Command <verb> requires native metadata; recreate it with composable-cli create` ([compose.mjs](../../src/compose.mjs)). Built-ins run as subprocesses with `--json`. See [Risk management](../concepts/risk-management.md).
 
-Every command is registered with a corresponding SSSS document containing:
+## Versioning
 
-```yaml
-id: uuid
-name: command-name
-scope: project|group|global  
-risk: read|write|money|etc
-version: 1
-description: Command purpose
-background_allowed: true|false
-code_sha256: hash
-source: inline|plugin|skill
-```
+Snapshots, rollback and version bumps are described in [Registry](registry.md). The `promote` subcommand moves an inline `read`/`write` command into another plugin ([CLI reference](../cli-reference.md)).
 
-The registry persists command metadata and version history while maintaining integrity through SHA-256 verification.
-
-### Version Control
-
-The system provides built-in versioning through:
-
-```javascript
-// Snapshots current version before updates
-snapshotForHistory('command-name', commandsDir);
-
-// Lists available versions  
-listHistory('command-name', commandsDir); 
-
-// Rolls back to specific version
-rollback('command-name', 2, commandsDir);
-```
-
-Each version is stored in a separate `.mjs` file under the command's history directory.
-
-### Execution Workflow
-
-Commands follow a standardized execution pattern:
-
-```javascript
-if (background) {
-  // Fork process with I/O redirection
-} else {
-  // Run synchronously
-  try {
-    const result = await handler(args);
-    handleExit(result?.exitCode || 0, result);
-  } catch (error) {
-    handleExit(error?.exitCode || 1, error);
-  }
-}
-```
-
-Supported features include:
-- Background execution with PID tracking
-- JSON output formatting
-- Exit code handling
-- Error propagation
-
-## Architectural Considerations
-
-Key design principles:
-
-1. **Isolation**: Commands run in separate processes with controlled I/O
-2. **Auditability**: Full version history with cryptographic verification
-3. **Safety**: Rigorous validation of names, paths and risks
-4. **Extensibility**: Support for plugins and skill configurations
-
-The command system integrates with core components like:
-
-- **[Resolution System](../concepts/resolution.md)**: For command discovery
-<!-- openwiki: broken internal link [../architecture/registry.md] file "../architecture/registry.md" does not exist. Fix the href or restore the target, then delete this comment. -->
-- **[Registry Framework](../architecture/registry.md)**: For metadata storage
-<!-- openwiki: broken internal link [../concepts/risk-management.md] file "../concepts/risk-management.md" does not exist. Fix the href or restore the target, then delete this comment. -->
-- **[Risk Management](../concepts/risk-management.md)**: For access control
+Related: [Command store](command-store.md), [Resolution System](../concepts/resolution.md), [Command System concept](../concepts/command-system.md).
