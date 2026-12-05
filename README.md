@@ -14,7 +14,7 @@ total-recall composable-cli status --json
 
 Read implemented operations and the current project and global command scope.
 
-[Local CLI screenshot](docs/projects/in-progress/COMPOSABLE_CLI_QUICKSTART/quickstart.png) · [Project tracker](docs/projects/in-progress/COMPOSABLE_CLI_QUICKSTART/COMPOSABLE_CLI_QUICKSTART_PROJECT_TRACKER.md)
+[Local CLI screenshot](docs/projects/archived/COMPOSABLE_CLI_QUICKSTART/quickstart.png) · [Project tracker](docs/projects/archived/COMPOSABLE_CLI_QUICKSTART/COMPOSABLE_CLI_QUICKSTART_PROJECT_TRACKER.md)
 
 ### Practical workflow
 
@@ -24,7 +24,7 @@ Installed operations and custom commands use distinct metadata. The test runner 
 
 ## Status — Implementation in progress
 
-See `docs/projects/in-progress/` for the audit, PRD, architecture, development plan and tracker.
+See `docs/projects/in-progress/TR_PLUGIN_COMPOSABLE_CLI_MASTER/` for the audit, PRD, architecture, development plan and tracker.
 
 ## Architecture
 

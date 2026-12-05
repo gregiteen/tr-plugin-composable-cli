@@ -1,12 +1,12 @@
 # Composable CLI Plugin Projects
 
-The active project is [COMPOSABLE_CLI_CARD](in-progress/COMPOSABLE_CLI_CARD/COMPOSABLE_CLI_CARD_PROJECT_TRACKER.md). It coordinates the modernization of the bespoke `<tr-composable-cli-card>` interface, dynamic command execution, and verification.
+The active project is [TR_PLUGIN_COMPOSABLE_CLI_MASTER](in-progress/TR_PLUGIN_COMPOSABLE_CLI_MASTER/TR_PLUGIN_COMPOSABLE_CLI_MASTER_PROJECT_TRACKER.md). It consolidates the former card, command store and quickstart projects and carries every open task, hold and approval gate.
 
-- [Audit](in-progress/COMPOSABLE_CLI_CARD/COMPOSABLE_CLI_CARD_AUDIT.md)
-- [Requirements](in-progress/COMPOSABLE_CLI_CARD/COMPOSABLE_CLI_CARD_PRD.md)
-- [Architecture](in-progress/COMPOSABLE_CLI_CARD/COMPOSABLE_CLI_CARD_ARCHITECTURE.md)
-- [Development plan](in-progress/COMPOSABLE_CLI_CARD/COMPOSABLE_CLI_CARD_DEVELOPMENT_PLAN.md)
-- [Project tracker](in-progress/COMPOSABLE_CLI_CARD/COMPOSABLE_CLI_CARD_PROJECT_TRACKER.md)
+- [Audit](in-progress/TR_PLUGIN_COMPOSABLE_CLI_MASTER/TR_PLUGIN_COMPOSABLE_CLI_MASTER_AUDIT.md)
+- [Requirements](in-progress/TR_PLUGIN_COMPOSABLE_CLI_MASTER/TR_PLUGIN_COMPOSABLE_CLI_MASTER_PRD.md)
+- [Architecture](in-progress/TR_PLUGIN_COMPOSABLE_CLI_MASTER/TR_PLUGIN_COMPOSABLE_CLI_MASTER_ARCHITECTURE.md)
+- [Development plan](in-progress/TR_PLUGIN_COMPOSABLE_CLI_MASTER/TR_PLUGIN_COMPOSABLE_CLI_MASTER_DEVELOPMENT_PLAN.md)
+- [Project tracker](in-progress/TR_PLUGIN_COMPOSABLE_CLI_MASTER/TR_PLUGIN_COMPOSABLE_CLI_MASTER_PROJECT_TRACKER.md)
 
 ## One Active Project, By Rule
 
@@ -24,3 +24,6 @@ Every project adheres strictly to the sequential five-file specification order:
 ## Archives
 
 - [COMPOSABLE_CLI_PLUGIN](archived/COMPOSABLE_CLI_PLUGIN/) — Initial extraction project (September 2026)
+- [COMPOSABLE_CLI_CARD](archived/COMPOSABLE_CLI_CARD/) — Card and native Home modernization; consolidated into the master project (2026-12-05)
+- [COMPOSABLE_CLI_COMMAND_STORE](archived/COMPOSABLE_CLI_COMMAND_STORE/) — Single command store; consolidated into the master project (2026-12-05)
+- [COMPOSABLE_CLI_QUICKSTART](archived/COMPOSABLE_CLI_QUICKSTART/) — README quick start; consolidated into the master project (2026-12-05)

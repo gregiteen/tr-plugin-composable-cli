@@ -13,3 +13,7 @@
    - Use a source checkout selected by `TR_PACKAGE_ROOT` to exercise the inactive-help and directory-provider integrations. Verify a direct store-only call from an isolated plugin directory and confirm that the allowlist excludes unregistered, other-node, and incompatible commands.
 6. Run `migrate` on the Mac mini, collect cloud-only commands into the home store, `release`, then `sync` and `migrate` on cloud and MacBook Pro; verify every JSN service command resolves on the cloud node before removing legacy folders. Update generated CLAUDE.md/AGENTS.md references.
 7. Verify a store-only command through core dispatch with another plugin's state variables. Preserve the owning runner's custom state path and verify the real Jobs binding from the Mac mini after release.
+
+## Analyze and Improve presets
+
+Update both personal registrations after the owner contracts pass focused tests. Exercise help, list, read, preview, path and project validation, and saved regression tests through the installed runner from another repository.
