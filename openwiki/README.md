@@ -1,16 +1,12 @@
 ---
-type: "Reference"
-title: "OpenWiki"
-openwiki_generated: true
+title: OpenWiki
+description: This wiki documents the command lifecycle and interfaces owned by the Composable CLI plugin.
+type: overview
+tags: [openwiki, composable-cli]
 ---
 
 # OpenWiki
 
-Portable knowledge documentation for this Total Recall brain.
+Use the [quickstart](quickstart.md) to inspect the local command store and run a first command. The [index](index.md) links to command resolution, risk handling, migration, distribution, and CmdSmith Home.
 
-| Layer | Purpose |
-|-------|---------|
-| **Memory vault** | SSSS nodes (rules, prefs, facts) — machine-enforceable |
-| **OpenWiki** | Human/agent docs (architecture, how-tos, stack notes) |
-
-OpenWiki ships with Total Recall. Edit freely; do not put secrets here.
+This repository ships the `composable-cli` Total Recall plugin. Its declarations are in [plugin.json](../plugin.json) and its command management entry point is [cli.mjs](../cli.mjs).

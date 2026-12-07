@@ -1,3 +1,16 @@
-# Files
+---
+title: Architecture index
+description: Find the plugin architecture, the command store, and CmdSmith Home.
+type: overview
+tags: [architecture, index, composable-cli]
+---
 
-- [Command System Architecture](command-system.md) - Describes the architecture and implementation of the CLI command system, including command creation, registration, versioning, and execution workflows.
+# Architecture index
+
+- [Architecture overview](../architecture.md)
+- [Command system architecture](command-system.md)
+- [Command store and registry](command-store.md)
+- [CmdSmith Home](cmdsmith-home.md)
+- [Repository verification](../workflows/repository-verification.md)
+
+The manifest declares the handler, host directory provider, and Home module. [Plugin manifest](../../plugin.json)

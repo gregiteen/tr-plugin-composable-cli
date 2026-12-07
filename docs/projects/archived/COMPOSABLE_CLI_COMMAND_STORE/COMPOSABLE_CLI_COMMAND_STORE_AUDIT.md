@@ -70,3 +70,9 @@ Each trial used the same handler and subcommand declarations in a separate tempo
 
 The native builtin reached by omitting the alias still manages legacy folders and lacks the new store operations. These trials describe the released 3.52.9 host. Core `0d0cdf43` treats self-rendered help as passive so the same manifest can preserve the store route and both help contracts.
 - **A-7 Blue/green releases cannot clean their legacy folder.** `cleanupSource` (`src/migrate.mjs`) refused any folder whose real path differs from its listed path. A release whose `.agent` links to one shared project brain (portfolio-site cloud: `/opt/portfolio-site-<date>/.agent` → `/opt/portfolio-site/.agent`) kept `.agent/commands/jsn.mjs` after a verified import, violating `invariants-07d20201`.
+
+## Analyze and Improve presets
+
+At the v2 baseline, the registered presets stopped before requesting a job because the routing owner lacked exact planner controls. Project Manager also rejected active selectors for unregistered checkouts.
+
+On 2026-12-05, both v3 previews returned the exact subscription planner settings from installed Metaharness 0.5.50. A review of 3,442 local job logs found no receipt for either preset's live planning run. The title match in the usage queue was the parent of this setup assignment. This managed worker has no job submission authority. The owner CLI checks that boundary before background admission.

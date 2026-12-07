@@ -15,3 +15,7 @@ The host's `TR_PLUGIN_ID` identifies the owner of `TR_PLUGIN_STATE_DIR`. Store r
 - The host runner supplies the manifest's primary namespace for both command spellings. Recover the invoked namespace from the direct host CLI parent on macOS and Linux and confirm it against the runner's host path. Use that namespace to select help, argument handling and rendering. Direct handlers and other plugin clients use the plugin contract by default. The plugin keeps the host's manifest help and bare status. Native mutations use native messages and support native source forms, with the same store persistence and risk gates as plugin mutations. The native list reuses the host's command description reader. The Home panel consumes the plugin's default path-bearing list. An explicit namespace from core can replace the parent lookup when core adopts the store.
 
 References: [Git remote](https://git-scm.com/docs/git-remote), [Node file system](https://nodejs.org/api/fs.html), [Node cryptography](https://nodejs.org/api/crypto.html), [Total Recall directory provider](https://github.com/gregiteen/total-recall/commit/2e7b97b0), [Total Recall inactive-help dispatch](https://github.com/gregiteen/total-recall/commit/0d0cdf43).
+
+## Analyze and Improve presets
+
+Keep the shared planning prompt in both personal global commands. Use the installed owner operations for Project Manager discovery and exact included-plan routing. Keep local registration out of release and fleet bundles for this assignment.

@@ -1,91 +1,20 @@
 ---
-type: system-component
 title: Command System
-description: Defines how CLI commands are created, registered, executed, and versioned in the system.
-tags: [CLI, commands, registry, versioning]
-sources:
-  - id: openwiki-source-3daa3c0c2bfe00cb426cf459
-    resource: repo://src/command.mjs
-  - id: openwiki-source-f90d4cc4e5fe713bf843ecab
-    resource: repo://src/registry.mjs
-generated: { by: "openwiki/0.7.3", at: "2026-11-09T21:37:00.248Z" }
-verified:
-  - by: openwiki/0.7.3
-    at: 2026-11-12T21:41:35.656Z
+description: Composed commands pair executable JavaScript modules with scoped registry records in the command store.
+type: concept
+tags: [cli, command-files, registry, versioning]
 ---
 
-## Command System
-The command system provides a structured way to create, manage, and execute CLI commands within the system. Each command is backed by an `.mjs` file containing its logic and an `.md` file documenting its metadata and history.
+# Command System
 
-### Key Components
-1. **Command Definition**:
-   - Commands are defined in `.mjs` files and can be:
-     - Built-in (like `help`, `version`)
-     - Custom (user-defined)
-     - Plugin-based (from external plugins)
-     - Skill-based (configuration for layered skills)
-   - Command names must be lowercase kebab-case (1–64 characters).
+A registered command has a `<name>.mjs` module and a sibling `<name>.md` record. The command name must match `^[a-z][a-z0-9-]{0,63}$`, and built-in names from the host are reserved. A source file can come from inline code, a plugin handler declaration (`--from-plugin`), or a project-layer skill schema (`--config-for-skill`). [Command source generator](../../src/command.mjs) · [Registry](../../src/registry.mjs)
 
-2. **Command Execution**:
-   - Commands expose a `run` or `default` function that accepts arguments.
-   - Support for background execution (if enabled) via the `--background` flag.
-   - JSON output support via the `--json` flag.
+## Source formats
 
-3. **Command Registry**:
-   - Each command has an associated `.md` file describing:
-     - Scope (project, group, global)
-     - Risk level (e.g., `write`, `read`)
-     - Version history
-     - Owner, description, etc.
-   - Metadata is managed via SSSS documents.
+- `total-recall command create` and `update` wrap a snippet in `run(argv)` with `args = argv.slice(3)` unless the snippet already declares `args`. If a line begins with `import` or `export` followed by whitespace, the native generator preserves the supplied module beneath its generated header. [Source generator](../../src/command.mjs)
+- The `composable-cli` namespace wraps inline code in both `run(argv)` and a default function accepting `args`. Use the native spelling for complete modules. [Source generator](../../src/command.mjs)
+- The v2 composition path identifies `export const meta = …` in source and calls the module's default export or `main` with `(args, context)`. The direct host directory provider excludes these files. [v2 detection](../../src/contract.mjs) · [Composition helper](../../src/compose.mjs) · [Store provider](../../src/store.mjs)
 
-4. **Versioning and Rollback**:
-   - Snapshots of command files are stored in `.history/<name>/v<version>.mjs`.
-   - Supports rolling back to previous versions.
+`--description` and `--risk` add `// @description` and `// @risk` tags to generated inline source when supplied. Update keeps existing tags when the flags are omitted. The registry stores metadata independently from those tags. For example, creation defaults the registry risk to `write` even when the native source lacks a `// @risk` tag. [Source generator](../../src/command.mjs) · [Create and update handlers](../../cli.mjs)
 
-### Example Workflow
-1. **Create a Command**:
-   ```javascript
-   commandCreate({
-     name: "my-command",
-     code: "console.log('Hello, world!');",
-     description: "A simple greeting command",
-     commandsDir: "/path/to/commands"
-   });
-   ```
-
-2. **Register the Command**:
-   ```javascript
-   writeRegistry({
-     name: "my-command",
-     commandsDir: "/path/to/commands",
-     scope: "project",
-     description: "A simple greeting command"
-   });
-   ```
-
-3. **Execute the Command**:
-   ```bash
-   total-recall my-command
-   ```
-
-4. **Rollback a Command**:
-   ```javascript
-   rollback("my-command", 1, "/path/to/commands");
-   ```
-
-### Built-in Commands
-The system includes several built-in commands such as `help`, `version`, `status`, and `secret`. These commands cannot be overridden by custom or plugin commands.
-
-```mermaid
-graph TD
-  A[Command Definition] --> B[Command Registry]
-  B --> C[Execution]
-  C --> D[Version History]
-  D --> E[Rollback]
-```
-
-### Risks and Validations
-- Commands can declare risks (e.g., `write`, `money`).
-- Paths and plugin handlers are validated for safety.
-- Built-in command names are reserved and cannot be reused.
+See [command management](../workflows/command-management.md) for CLI examples and [command store and registry](../architecture/command-store.md) for versions and record fields.

@@ -18,3 +18,7 @@ Every registered command lives in one composable-cli-owned store, is authored an
 12. The exported background execution wrapper captures the command's output in its owner bucket's `reports/` directory. The foreground and background output contracts are preserved.
 13. Generated skill-config commands run with the host's skill-config implementation and the selected project's skill schema.
 14. `command rekey` moves local registrations from the current project's previous identities to its canonical identity under the store lease. It preserves applicable tests and history, records each move once, deduplicates compatible destinations, and reports conflicts without overwriting the affected commands.
+
+## Analyze and Improve presets
+
+The two personal global presets must preview genuine native planner settings, resolve local projects through Project Manager, and return the durable parent and watch instructions on an explicit run.

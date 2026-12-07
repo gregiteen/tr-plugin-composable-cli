@@ -1,71 +1,40 @@
 ---
-type: system
-title: Resolution System
-description: Explains the resolution system, including how dependencies and configurations are resolved.
-tags: [system, resolution, dependencies]
-sources:
-  - id: openwiki-source-c27eca0aff49be318cf0ed1f
-    resource: repo://src/resolve.mjs
-generated: { by: "openwiki/0.7.3", at: "2026-11-09T21:37:00.248Z" }
-verified:
-  - by: openwiki/0.7.3
-    at: 2026-11-10T23:01:02.489Z
+title: Command resolution
+description: Composable CLI resolves commands by project, group, and global scope using ownership, node targets, and legacy fallbacks.
+type: concept
+tags: [resolution, scope, projects, groups, nodes]
 ---
 
-## Resolution System
+# Command resolution
 
-The resolution system in OpenWiki is responsible for resolving commands, dependencies, and configurations across different scopes. It ensures that commands and resources are located and loaded in a predictable order, with higher-priority scopes taking precedence over lower-priority ones.
+The plugin reserves built-in Total Recall names. For other names its custom resolver checks the scopes in this order:
 
-### Key Responsibilities
+| Scope | Sources in search order |
+| --- | --- |
+| Project | Local store entry, released store entry, then `<project-root>/.agent/commands/`. |
+| Group | Local entries for matching groups, released entries for matching groups, then `<agent-dir>/commands/groups/<id>/` for those groups. |
+| Global | Local store entry, released store entry, `<agent-dir>/commands/`, `<project-root>/.agent/skills/total-recall/integrations/`, then `<agent-dir>/skills/total-recall/integrations/`. |
 
-1. **Scope Resolution**: Determines the order in which scopes are searched for commands and resources.
-2. **Shadow Detection**: Prevents name conflicts by detecting and warning about shadowed commands.
-3. **Group Scope Search**: Resolves commands and resources from group memberships.
-4. **Provenance Tracking**: Tracks the source and scope of resolved commands for auditing and debugging.
+This order lets a project legacy command take precedence over a global store command. A legacy lookup emits at most one migration notice per process. The creation warning uses the second existing match, so one existing scoped match by itself is insufficient to trigger the shadow warning. The host handles built-in and plugin-manifest dispatch. When the plugin's composition helper finds no custom match, it calls the host. [Resolver](../../src/resolve.mjs) · [Store lookup](../../src/store.mjs) · [Scope and fallback tests](../../test/resolve-store.test.mjs) · [Composition helper](../../src/compose.mjs)
 
-### Resolution Order
+## Project and group identity
 
-Commands and resources are resolved in the following priority order:
+The project root is the Git top level when Git finds one. Otherwise the plugin walks up from the working directory looking for a brain configuration or a package with recognizable repository metadata, and falls back to the working directory. The project identity is selected in this order:
 
-1. **Built-in Commands**: Provided by the OpenWiki core.
-2. **Project Custom Commands**: Located in `<repo>/.agent/commands/`.
-3. **Group Commands**: Resolved through project group memberships, with the nearest group taking precedence.
-4. **Global Custom Commands**: Located in `~/.agent/commands/`.
-5. **VFS Integrations**: Located in `<agentDir>/skills/total-recall/integrations/`.
-6. **Plugin Manifests**: Matched by their `cli.command` field.
+1. Git `origin`, normalized to host and repository path. For an unrecognized nonempty origin format, use `origin:<SHA-256 of origin>`.
+2. The `repository` string or `repository.url` in `package.json`, normalized to the same format. The parser also recognizes `owner/repository` and `github:`, `gitlab:`, `bitbucket:`, and `gist:` shorthand.
+3. `project_id` from `.agent/skills/total-recall/config/brain.json`.
+4. `path:<canonical project root>`.
 
-### Shadow Detection
+Normalization lowercases the host and strips trailing slashes and a trailing `.git`. A deployment with matching package repository metadata can use the same project registration as a Git checkout. [Project identity](../../src/project-identity.mjs) · [Identity tests](../../test/rekey.test.mjs)
 
-The system detects and warns about shadowed commands to prevent unintended behavior. A command in a higher-priority scope will shadow a command of the same name in a lower-priority scope. Built-in command names are strictly reserved and cannot be shadowed.
+Group definitions are read in filename order from `<agent-dir>/skills/total-recall/groups/*.md`. A group matches when an item in its `members` array equals the current normalized identity or brain project ID. The lookup uses direct membership and the filename's group ID. Within local or released entries, that group order controls precedence. [Group membership and filter](../../src/store.mjs)
 
-### Group Scope Search
+## Node eligibility and host exposure
 
-Group commands are resolved by checking the project's group memberships. The system reads group definitions from `~/.agent/skills/total-recall/groups/` and resolves the appropriate command directories for each group the project belongs to.
+`nodes` is an optional array on the command record. An absent or empty array targets every node. The resolver uses an explicit node when provided by the caller, then `TR_NODE_ID`, then the system hostname. Only entries whose project or group owner and node metadata match are visible through the store lookup. Registry-backed discovery requires both a `cli_command` record and a regular source file. [Store filters](../../src/store.mjs)
 
-### Example Workflow
+The host directory provider applies an additional filter for `read` and `write` registrations whose files lack the v2 `meta` declaration. It returns directories with a `names` allowlist, so neighboring files outside the filter stay outside the provider even when they share a bucket. [Plugin manifest](../../plugin.json) · [Directory provider](../../src/store.mjs) · [Provider tests](../../test/resolve-store.test.mjs)
 
-1. **Command Resolution**: When a command is invoked, the system searches for it in the resolution order until it finds a match.
-2. **Shadow Check**: Before registering a new command, the system checks for shadowing to avoid conflicts.
-3. **Group Resolution**: For projects in groups, the system resolves group-specific commands and resources.
-
-### Functions and APIs
-
-- **`getCommandTargets`**: Returns an ordered list of command directories for scoped resolution.
-- **`resolveGroupDirs`**: Resolves group command directories based on project group memberships.
-- **`detectShadow`**: Detects and warns about shadowed commands.
-- **`resolveCommand`**: Resolves a command verb through the full scope chain and returns its path and source.
-
-### Configuration
-
-The resolution system can be configured via environment variables and project-specific settings, such as:
-
-- `HOME` or `USERPROFILE`: Determines the location of global command directories.
-- Project group memberships: Defined in `~/.agent/skills/total-recall/groups/`.
-
-### Error Handling
-
-The system provides clear error messages for common issues, such as:
-
-- Attempting to register a built-in command name.
-- Shadowing a command in a lower-priority scope.
-- Missing or inaccessible command directories.
+- [Command store paths](../architecture/command-store.md)
+- [Rekey registrations after an identity change](../workflows/migrate-and-rekey.md)

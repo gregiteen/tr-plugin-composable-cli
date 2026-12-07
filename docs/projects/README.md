@@ -1,12 +1,12 @@
 # Composable CLI Plugin Projects
 
-The active project is [COMPOSABLE_CLI_CARD](in-progress/COMPOSABLE_CLI_CARD/COMPOSABLE_CLI_CARD_PROJECT_TRACKER.md). It coordinates the modernization of the bespoke `<tr-composable-cli-card>` interface, dynamic command execution, and verification.
+The active project is [TR_PLUGIN_COMPOSABLE_CLI_MASTER](in-progress/TR_PLUGIN_COMPOSABLE_CLI_MASTER/TR_PLUGIN_COMPOSABLE_CLI_MASTER_PROJECT_TRACKER.md). It coordinates the command store, installed runtime, CmdSmith Home and fleet acceptance.
 
-- [Audit](in-progress/COMPOSABLE_CLI_CARD/COMPOSABLE_CLI_CARD_AUDIT.md)
-- [Requirements](in-progress/COMPOSABLE_CLI_CARD/COMPOSABLE_CLI_CARD_PRD.md)
-- [Architecture](in-progress/COMPOSABLE_CLI_CARD/COMPOSABLE_CLI_CARD_ARCHITECTURE.md)
-- [Development plan](in-progress/COMPOSABLE_CLI_CARD/COMPOSABLE_CLI_CARD_DEVELOPMENT_PLAN.md)
-- [Project tracker](in-progress/COMPOSABLE_CLI_CARD/COMPOSABLE_CLI_CARD_PROJECT_TRACKER.md)
+- [Audit](in-progress/TR_PLUGIN_COMPOSABLE_CLI_MASTER/TR_PLUGIN_COMPOSABLE_CLI_MASTER_AUDIT.md)
+- [Requirements](in-progress/TR_PLUGIN_COMPOSABLE_CLI_MASTER/TR_PLUGIN_COMPOSABLE_CLI_MASTER_PRD.md)
+- [Architecture](in-progress/TR_PLUGIN_COMPOSABLE_CLI_MASTER/TR_PLUGIN_COMPOSABLE_CLI_MASTER_ARCHITECTURE.md)
+- [Development plan](in-progress/TR_PLUGIN_COMPOSABLE_CLI_MASTER/TR_PLUGIN_COMPOSABLE_CLI_MASTER_DEVELOPMENT_PLAN.md)
+- [Project tracker](in-progress/TR_PLUGIN_COMPOSABLE_CLI_MASTER/TR_PLUGIN_COMPOSABLE_CLI_MASTER_PROJECT_TRACKER.md)
 
 ## One Active Project, By Rule
 
@@ -23,4 +23,7 @@ Every project adheres strictly to the sequential five-file specification order:
 
 ## Archives
 
+- [COMPOSABLE_CLI_CARD](archived/COMPOSABLE_CLI_CARD/ARCHIVED.md) — Card and Native Home
+- [COMPOSABLE_CLI_COMMAND_STORE](archived/COMPOSABLE_CLI_COMMAND_STORE/ARCHIVED.md) — Command store and migration
+- [COMPOSABLE_CLI_QUICKSTART](archived/COMPOSABLE_CLI_QUICKSTART/ARCHIVED.md) — README quick start and CLI evidence
 - [COMPOSABLE_CLI_PLUGIN](archived/COMPOSABLE_CLI_PLUGIN/) — Initial extraction project (September 2026)

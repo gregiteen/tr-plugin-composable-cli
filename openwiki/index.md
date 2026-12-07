@@ -1,19 +1,21 @@
 ---
 okf_version: "0.2"
+title: Composable CLI OpenWiki
+description: Find setup instructions, architecture, and workflows for Total Recall's Composable CLI plugin.
+type: overview
+tags: [composable-cli, documentation]
 ---
 
-# Files
+# Composable CLI OpenWiki
 
-- [Architecture Overview](architecture.md) - High-level overview of the system's architecture, including major components and their interactions.
-- [IDE personalization](ide.md)
-- [Memory](memory.md)
-- [Quickstart](quickstart.md) - Get started with the composable CLI system by following task-oriented workflows and key concepts.
-- [OpenWiki](README.md)
-- [Secrets & API keys](secrets.md)
-- [Skills](skills.md)
+- [Quickstart](quickstart.md)
+- [Architecture overview](architecture.md) and [architecture index](architecture/index.md)
+- [Concepts index](concepts/index.md)
+- [Workflows index](workflows/index.md)
+- [Composable CLI skill](skills.md)
+- [IDE instruction surfaces](ide.md)
+- [Command records and Total Recall memory](memory.md)
+- [Secrets and authentication](secrets.md)
+- [About this wiki](README.md)
 
-# Directories
-
-- [architecture](architecture/)
-- [concepts](concepts/)
-- [workflows](workflows/)
+The plugin's CLI, directory provider, skill and Home panel are declared in [plugin.json](../plugin.json).

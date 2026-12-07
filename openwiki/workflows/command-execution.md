@@ -1,63 +1,28 @@
 ---
-type: workflow
 title: Command Execution Workflow
-description: Step-by-step guide to the command execution workflow, from input to output.
-tags: [command, execution, workflow]
-sources:
-  - id: openwiki-source-3daa3c0c2bfe00cb426cf459
-    resource: repo://src/command.mjs
-  - id: openwiki-source-c27eca0aff49be318cf0ed1f
-    resource: repo://src/resolve.mjs
-  - id: openwiki-source-d719311106d6e2d25b428ba8
-    resource: repo://src/risk.mjs
-generated: { by: "openwiki/0.7.3", at: "2026-11-09T21:37:00.248Z" }
-verified:
-  - by: openwiki/0.7.3
-    at: 2026-11-12T21:41:35.656Z
+description: Run an argv-style command through the Total Recall host or invoke a v2 command with the composition helper.
+type: guide
+tags: [execution, composition, background]
 ---
 
 # Command Execution Workflow
 
-The command execution workflow describes the process of handling and executing commands in the system, from input parsing to final output. This workflow involves several key steps:
+For direct execution, call `total-recall <name> [args…]` from the project where the command is visible. The plugin's directory provider exposes eligible registered `read` and `write` modules without v2 metadata. In a command created from an inline snippet, `run(argv)` makes the tokens after the verb available as `args`. The snippet controls its output. Use `total-recall <name> --help` to inspect the host's discovered command. [Store directory provider](../../src/store.mjs) · [Source generator](../../src/command.mjs) · [Direct dispatch test](../../test/resolve-store.test.mjs)
 
-1. **Command Input**: The system receives a command input, which can be a string or structured data.
-2. **Command Resolution**: The input is resolved into an executable command object.
-3. **Command Execution**: The resolved command is executed, producing an output or side effect.
-4. **Output Handling**: The result of the execution is processed and returned.
+## Compose with `tr()`
 
-## Detailed Steps
+Import `tr` from `tr-plugin-composable-cli/src/compose.mjs` in a JavaScript caller using the Total Recall CLI as its entry point:
 
-### 1. Command Input
-Commands can be provided as raw strings or structured data. The system parses and validates the input to ensure it conforms to expected formats.
+```js
+import { tr } from 'tr-plugin-composable-cli/src/compose.mjs';
 
-### 2. Command Resolution
-The input is resolved into a command object using the resolution system. This involves:
-- **Parsing**: Extracting the command name and arguments.
-- **Validation**: Ensuring the command is valid and authorized.
-- **Resolution**: Mapping the input to an executable command object.
-
-### 3. Command Execution
-The resolved command is executed by the system. This step involves:
-- **Invocation**: Calling the command's execution logic.
-- **Side Effects**: Performing any required side effects (e.g., file operations, API calls).
-- **Error Handling**: Managing exceptions or failures during execution.
-
-### 4. Output Handling
-The result of the command execution is processed and returned to the caller. This may include:
-- **Success Output**: The result of a successful execution.
-- **Error Output**: Details of any errors encountered.
-- **Logging**: Recording the execution for auditing or debugging.
-
-## Example Flow
-
-```mermaid
-flowchart TD
-    A[Command Input] --> B[Parse and Validate]
-    B --> C[Resolve Command]
-    C --> D[Execute Command]
-    D --> E[Handle Output]
+const result = await tr('project-id', [], { json: true });
 ```
 
-## Related Concepts
-- [Command System](../concepts/command-system.md)
-- [Resolution](../concepts/resolution.md)
+`tr(verb, args, options)` defaults `args` to `[]`, `json` to `true`, and `dryRun` to `false`. It resolves project, group, global, released and legacy sources using the [scope order](../concepts/resolution.md). A resolved module must declare `export const meta` to run here. It loads in-process, selects the default export or `main`, and passes `(args, { tr, json, dryRun, log })`. `handlerResult.exitCode` defaults to `0` and `handlerResult.data`, or the full result, becomes `data`. For gated risks, consult [risk management](../concepts/risk-management.md). [Composition helper](../../src/compose.mjs) · [v2 example](../../examples/commands/project-id.mjs)
+
+For a verb without a custom match, the fallback runs the host script in a Node subprocess, appending `--json` when requested and piping optional `stdin`. The helper returns `{ ok, exitCode, data }` on success with the last parseable stdout JSON line supplying `result`, `data` or the parsed object. When JSON parsing yields no match it returns captured stdout as `data` and stderr as `stderr`. Execution errors can return an `error` field. [Composition helper](../../src/compose.mjs)
+
+## Wrapped commands and background reports
+
+`wrapCommandExecution` provides `--help` / `-h`, optional `--json`, and optional `--background` for handlers that use it. Foreground JSON uses `ok`, `exit_code` and `result`, or an `error` on failure. Background is enabled by `backgroundAllowed: true`. The generated `--from-plugin` wrapper uses the manifest command's `background: true` setting. Both return a PID and report path, re-run the entry point without `--background`, and send stdout and stderr to a private `<bucket>/reports/<name>-<uuid>.log`. The contract wrapper defaults to the current project bucket when no owner is provided. The generated plugin wrapper writes to the corresponding local bucket when launched from a synced generation. [Execution contract](../../src/contract.mjs) · [Plugin wrapper generator](../../src/command.mjs)

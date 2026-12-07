@@ -1,44 +1,34 @@
 ---
-type: guide
 title: Quickstart
-description: Get started with the composable CLI system by following task-oriented workflows and key concepts.
+description: Inspect the command store and register and run a project-scoped command through Total Recall.
+type: guide
 tags: [cli, quickstart, commands]
-sources:
-  - id: openwiki-source-23775c3de52f3ab95a13cb8b
-    resource: repo://README.md
-generated: { by: "openwiki/0.7.3", at: "2026-11-10T22:01:22.041Z" }
-verified:
-  - by: openwiki/0.7.3
-    at: 2026-11-12T21:41:35.656Z
 ---
 
 # Quickstart
 
-This guide helps you quickly get started with the composable CLI system by routing you to essential workflows and concepts.
+With the Composable CLI plugin available in Total Recall, run these read-only commands from your project:
 
-## Key Workflows
+```sh
+total-recall composable-cli status --json
+total-recall composable-cli list --json
+```
 
-### 1. Command Execution
-Learn how commands are executed from input to output:
-<!-- openwiki: broken internal link [../workflows/command-execution.md] file "../workflows/command-execution.md" does not exist. Fix the href or restore the target, then delete this comment. -->
-- [Command Execution Workflow](../workflows/command-execution.md)
+`status` reports `plugin`, `implemented`, `store`, and the `project` and `global` write paths under `scope`. `list` shows each matching command and its source path. For one effective row per name with a `shadows` array, use `total-recall command list --json`. [CLI handler](../cli.mjs) · [Native list adapter](../src/native-command.mjs)
 
-### 2. Command Resolution
-Understand how commands are resolved across different scopes:
-<!-- openwiki: broken internal link [../concepts/resolution.md] file "../concepts/resolution.md" does not exist. Fix the href or restore the target, then delete this comment. -->
-- [Command Resolution](../concepts/resolution.md)
+Register an inline command under an unused name, invoke it, and inspect its source and registry record:
 
-### 3. System Architecture
-Explore the architecture of the command system:
-<!-- openwiki: broken internal link [../architecture/command-system.md] file "../architecture/command-system.md" does not exist. Fix the href or restore the target, then delete this comment. -->
-- [Command System Architecture](../architecture/command-system.md)
+```sh
+total-recall command create wiki-hello 'console.log("Hello " + (args[0] ?? "world"));' \
+  --description "Print a greeting." --risk read
+total-recall wiki-hello Ada
+total-recall command show wiki-hello --json
+```
 
-## Next Steps
-- [Create your first command](https://example.com/docs/create-command)
-- [Explore command registry](https://example.com/docs/registry)
-<!-- openwiki: broken internal link [../concepts/risk-management.md] file "../concepts/risk-management.md" does not exist. Fix the href or restore the target, then delete this comment. -->
-- [Learn about risk management](../concepts/risk-management.md)
+The default scope is the current project. The command writes a greeting to stdout through the host's direct command dispatch. The plugin stores the source and record in its own command store. [Command source generator](../src/command.mjs) · [Host directory provider](../src/store.mjs) · [Direct dispatch test](../test/resolve-store.test.mjs)
 
-## Additional Resources
-- [Complete CLI Documentation](https://example.com/docs/cli)
-- [Command Reference](https://example.com/docs/commands)
+- [Manage commands, inspect tests, and promote a command](workflows/command-management.md)
+- [Run and compose commands](workflows/command-execution.md)
+- [Resolve scope and node eligibility](concepts/resolution.md)
+- [Understand risk classes](concepts/risk-management.md)
+- [Find plugin architecture and all other pages](index.md)

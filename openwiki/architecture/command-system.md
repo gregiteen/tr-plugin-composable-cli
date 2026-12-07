@@ -1,124 +1,25 @@
 ---
-type: command-system
-title: Command System Architecture  
-description: Describes the architecture and implementation of the CLI command system, including command creation, registration, versioning, and execution workflows.
-tags: [cli, commands, registry]
-sources:
-  - id: openwiki-source-3daa3c0c2bfe00cb426cf459
-    resource: repo://src/command.mjs
-  - id: openwiki-source-f90d4cc4e5fe713bf843ecab
-    resource: repo://src/registry.mjs
-generated: { by: "openwiki/0.7.3", at: "2026-11-10T20:01:54.282Z" }
-verified:
-  - by: openwiki/0.7.3
-    at: 2026-11-12T21:41:35.656Z
+title: Command System Architecture
+description: The plugin routes command management, direct host dispatch, and v2 composition through separate entry points.
+type: architecture
+tags: [cli, registry, dispatch]
 ---
 
-The Command System provides the core infrastructure for registering, managing, and executing CLI commands in Total Recall. It handles:
+# Command System Architecture
 
-- Command creation and registration
-- Version control and history tracking  
-- Execution workflows
-- Risk validation and lifecycle management
+| Entry point | How it works |
+| --- | --- |
+| `total-recall composable-cli <operation>` | The manifest routes to `cli.mjs`. The bare namespace runs `status`. |
+| `total-recall command <operation>` | The manifest alias uses the same handler and preserves native argument parsing, help and output for management commands. The bare alias prints native help. |
+| `total-recall <registered-name>` | The host's direct command path consumes the store provider's eligible argv-style files. A registered `read` or `write` module with no v2 `meta` declaration can be exposed by the provider. |
+| `tr(name, args, options)` | The composition helper uses the plugin's scoped resolver and imports a resolved v2 module in-process. A resolved untyped module fails in this entry point. |
 
-## Key Components
+[Plugin manifest](../../plugin.json) · [CLI handler](../../cli.mjs) · [Native adapter](../../src/native-command.mjs) · [Directory provider](../../src/store.mjs) · [Composition helper](../../src/compose.mjs)
 
-### Command Creation
+The host runner may forward the primary namespace for either spelling. For that case the native adapter checks the direct CLI parent's command line on Linux (`/proc`) or macOS (`/bin/ps`) to recover `command` when the parent is the verified `TOTAL_RECALL_BIN`. Native help delegates to the host's help-only path. Native operation failures with `--json` send diagnostics to stderr. The plugin namespace generally emits a JSON error for failed operations with `--json`, while its unknown-subcommand diagnostic goes to stderr with exit 2. [Native adapter](../../src/native-command.mjs) · [CLI handler](../../cli.mjs) · [Entry-point tests](../../test/native-command-compatibility.test.mjs)
 
-Commands can be created from:
+The handler validates the command name and owner, generates the source, and writes a sibling SSSS record. It removes newly created source on registry failure and restores the previous source if an update's registry write fails. Updates and rollbacks snapshot the source before replacing it. See [command store and registry](command-store.md) for the write paths. [CLI handler](../../cli.mjs) · [Source generation](../../src/command.mjs) · [Registry](../../src/registry.mjs)
 
-1. **Inline Code**: Direct JavaScript code snippets (`commandCreate`)
-2. **Plugins**: References to plugin handlers (`generatePluginCommand`)
-3. **Skill Configurations**: Skill-specific configuration commands (`generateSkillConfigCommand`)
-
-Each command is validated for:
-- Name format (lowercase kebab-case)
-- File path safety
-- Risk level compliance
-- Background execution permissions
-
-```javascript
-// Example: Creating a command from inline code
-commandCreate({
-  name: 'custom-task',
-  code: 'console.log("Hello World");',
-  description: 'Example custom command',
-  risk: 'write'  
-});
-```
-
-### Command Registration
-
-Every command is registered with a corresponding SSSS document containing:
-
-```yaml
-id: uuid
-name: command-name
-scope: project|group|global  
-risk: read|write|money|etc
-version: 1
-description: Command purpose
-background_allowed: true|false
-code_sha256: hash
-source: inline|plugin|skill
-```
-
-The registry persists command metadata and version history while maintaining integrity through SHA-256 verification.
-
-### Version Control
-
-The system provides built-in versioning through:
-
-```javascript
-// Snapshots current version before updates
-snapshotForHistory('command-name', commandsDir);
-
-// Lists available versions  
-listHistory('command-name', commandsDir); 
-
-// Rolls back to specific version
-rollback('command-name', 2, commandsDir);
-```
-
-Each version is stored in a separate `.mjs` file under the command's history directory.
-
-### Execution Workflow
-
-Commands follow a standardized execution pattern:
-
-```javascript
-if (background) {
-  // Fork process with I/O redirection
-} else {
-  // Run synchronously
-  try {
-    const result = await handler(args);
-    handleExit(result?.exitCode || 0, result);
-  } catch (error) {
-    handleExit(error?.exitCode || 1, error);
-  }
-}
-```
-
-Supported features include:
-- Background execution with PID tracking
-- JSON output formatting
-- Exit code handling
-- Error propagation
-
-## Architectural Considerations
-
-Key design principles:
-
-1. **Isolation**: Commands run in separate processes with controlled I/O
-2. **Auditability**: Full version history with cryptographic verification
-3. **Safety**: Rigorous validation of names, paths and risks
-4. **Extensibility**: Support for plugins and skill configurations
-
-The command system integrates with core components like:
-
-- **[Resolution System](../concepts/resolution.md)**: For command discovery
-<!-- openwiki: broken internal link [../architecture/registry.md] file "../architecture/registry.md" does not exist. Fix the href or restore the target, then delete this comment. -->
-- **[Registry Framework](../architecture/registry.md)**: For metadata storage
-<!-- openwiki: broken internal link [../concepts/risk-management.md] file "../concepts/risk-management.md" does not exist. Fix the href or restore the target, then delete this comment. -->
-- **[Risk Management](../concepts/risk-management.md)**: For access control
+- [Command files](../concepts/command-system.md)
+- [Scope resolution and discovery](../concepts/resolution.md)
+- [Execution wrappers](../workflows/command-execution.md)
