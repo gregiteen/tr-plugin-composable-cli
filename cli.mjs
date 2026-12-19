@@ -145,6 +145,8 @@ const IMPLEMENTED = {
     const pluginDir = fromPlugin >= 0 ? args[fromPlugin + 1] : undefined;
     const configForSkill = args.findIndex((a) => a === '--config-for-skill');
     const skillId = configForSkill >= 0 ? args[configForSkill + 1] : undefined;
+    const ti = args.indexOf('--test');
+    const test = ti >= 0 ? args[ti + 1] : undefined;
 
     // Detect scope
     const owner = detectScope(args);
@@ -168,6 +170,7 @@ const IMPLEMENTED = {
       configForSkill: skillId,
       repoRoot: projectRoot(),
       native,
+      test,
     });
 
     // Write registry document
@@ -212,6 +215,7 @@ const IMPLEMENTED = {
     // Snapshot current version before updating
     snapshotForHistory(name, dir);
 
+    const ti2 = args.indexOf('--test');
     const commandPath = commandUpdate({
       name,
       code,
@@ -219,6 +223,7 @@ const IMPLEMENTED = {
       risk,
       commandsDir: dir,
       native,
+      test: ti2 >= 0 ? args[ti2 + 1] : undefined,
     });
 
     // Bump registry version

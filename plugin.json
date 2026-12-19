@@ -2,7 +2,7 @@
   "$schema": "https://github.com/gregiteen/total-recall/blob/main/metadata.plugin.schema.json",
   "id": "composable-cli",
   "name": "Composable CLI",
-  "version": "0.4.8",
+  "version": "0.4.9",
   "description": "Dynamic agent command composition engine with pipeline registration, versioning, and execution.",
   "author": "Total Recall contributors",
   "license": "MIT",
@@ -15,13 +15,18 @@
   "secrets": [],
   "configuration": {
     "fields": [
-      { "name": "homeNode", "type": "string", "label": "Home node ID" }
+      {
+        "name": "homeNode",
+        "type": "string",
+        "label": "Home node ID"
+      }
     ]
   },
   "gate": {
     "tasks": [
       "Turn a repeated sequence into a reusable command",
-      "List, test or roll back a composed command"
+      "List, test or roll back a composed command",
+      "Add a reusable CLI command with `total-recall composable-cli create <name> \"<code>\" --description \"<when>\"` whenever a workflow repeats; test it with `composable-cli test <name>`."
     ],
     "owned_commands": []
   },
@@ -35,63 +40,436 @@
       {
         "name": "status",
         "description": "Show which Composable CLI subcommands are implemented",
-        "effect": "read"
+        "effect": "read",
+        "args": [
+          {
+            "name": "json",
+            "flag": "--json",
+            "type": "boolean",
+            "label": "Output JSON"
+          }
+        ]
       },
       {
         "name": "create",
         "description": "Create a new custom CLI command",
-        "effect": "write"
+        "effect": "write",
+        "args": [
+          {
+            "name": "name",
+            "positional": true,
+            "label": "kebab-case command name (1-64 chars)",
+            "description": "Command name",
+            "type": "string"
+          },
+          {
+            "name": "code",
+            "positional": true,
+            "label": "JavaScript body of the command (export default async (args) => { ... })",
+            "description": "JavaScript body",
+            "type": "string"
+          },
+          {
+            "name": "description",
+            "flag": "--description",
+            "label": "When to use this command (shown in instructions and help)",
+            "type": "string"
+          },
+          {
+            "name": "risk",
+            "flag": "--risk",
+            "label": "read | write | destructive",
+            "type": "string"
+          },
+          {
+            "name": "global",
+            "flag": "--global",
+            "type": "boolean",
+            "label": "Save into the global command store instead of this project"
+          },
+          {
+            "name": "group",
+            "flag": "--group",
+            "label": "Command group id (grouped project store)",
+            "type": "string"
+          },
+          {
+            "name": "fromPlugin",
+            "flag": "--from-plugin",
+            "label": "Generate the command wrapper from this plugin directory",
+            "type": "string"
+          },
+          {
+            "name": "configForSkill",
+            "flag": "--config-for-skill",
+            "label": "Generate config|detect|init commands for this skill id",
+            "type": "string"
+          },
+          {
+            "name": "json",
+            "flag": "--json",
+            "type": "boolean",
+            "label": "Output JSON"
+          },
+          {
+            "name": "test",
+            "flag": "--test",
+            "label": "Test source body (or a full node:test module) written to <name>.test.mjs so `composable-cli test <name>` runs it",
+            "type": "string"
+          }
+        ]
       },
       {
         "name": "read",
-        "description": "Show the source of a custom command",
-        "effect": "read"
+        "description": "Show the source of a composed command",
+        "effect": "read",
+        "args": [
+          {
+            "name": "name",
+            "positional": true,
+            "label": "kebab-case command name (1-64 chars)",
+            "description": "Command name",
+            "type": "string"
+          },
+          {
+            "name": "global",
+            "flag": "--global",
+            "type": "boolean",
+            "label": "Save into the global command store instead of this project"
+          },
+          {
+            "name": "group",
+            "flag": "--group",
+            "label": "Command group id (grouped project store)",
+            "type": "string"
+          },
+          {
+            "name": "json",
+            "flag": "--json",
+            "type": "boolean",
+            "label": "Output JSON"
+          }
+        ]
       },
       {
         "name": "update",
         "description": "Update an existing custom command",
-        "effect": "write"
+        "effect": "write",
+        "args": [
+          {
+            "name": "name",
+            "positional": true,
+            "label": "kebab-case command name (1-64 chars)",
+            "description": "Command name",
+            "type": "string"
+          },
+          {
+            "name": "code",
+            "positional": true,
+            "label": "JavaScript body of the command (export default async (args) => { ... })",
+            "description": "JavaScript body",
+            "type": "string"
+          },
+          {
+            "name": "description",
+            "flag": "--description",
+            "label": "When to use this command (shown in instructions and help)",
+            "type": "string"
+          },
+          {
+            "name": "risk",
+            "flag": "--risk",
+            "label": "read | write | destructive",
+            "type": "string"
+          },
+          {
+            "name": "global",
+            "flag": "--global",
+            "type": "boolean",
+            "label": "Save into the global command store instead of this project"
+          },
+          {
+            "name": "group",
+            "flag": "--group",
+            "label": "Command group id (grouped project store)",
+            "type": "string"
+          },
+          {
+            "name": "json",
+            "flag": "--json",
+            "type": "boolean",
+            "label": "Output JSON"
+          },
+          {
+            "name": "test",
+            "flag": "--test",
+            "label": "Test source body (or a full node:test module) written to <name>.test.mjs so `composable-cli test <name>` runs it",
+            "type": "string"
+          }
+        ]
       },
       {
         "name": "remove",
-        "description": "Delete a custom command",
-        "effect": "destructive"
+        "description": "Delete a composed command",
+        "effect": "destructive",
+        "args": [
+          {
+            "name": "name",
+            "positional": true,
+            "label": "kebab-case command name (1-64 chars)",
+            "description": "Command name",
+            "type": "string"
+          },
+          {
+            "name": "global",
+            "flag": "--global",
+            "type": "boolean",
+            "label": "Save into the global command store instead of this project"
+          },
+          {
+            "name": "group",
+            "flag": "--group",
+            "label": "Command group id (grouped project store)",
+            "type": "string"
+          },
+          {
+            "name": "json",
+            "flag": "--json",
+            "type": "boolean",
+            "label": "Output JSON"
+          }
+        ]
       },
       {
         "name": "list",
-        "description": "List all custom commands in scope",
-        "effect": "read"
+        "description": "List composed commands in the selected scope",
+        "effect": "read",
+        "args": [
+          {
+            "name": "global",
+            "flag": "--global",
+            "type": "boolean",
+            "label": "Save into the global command store instead of this project"
+          },
+          {
+            "name": "group",
+            "flag": "--group",
+            "label": "Command group id (grouped project store)",
+            "type": "string"
+          },
+          {
+            "name": "json",
+            "flag": "--json",
+            "type": "boolean",
+            "label": "Output JSON"
+          }
+        ]
       },
       {
         "name": "show",
-        "description": "Show command metadata and source",
-        "effect": "read"
+        "description": "Show a composed command's metadata and source",
+        "effect": "read",
+        "args": [
+          {
+            "name": "name",
+            "positional": true,
+            "label": "kebab-case command name (1-64 chars)",
+            "description": "Command name",
+            "type": "string"
+          },
+          {
+            "name": "global",
+            "flag": "--global",
+            "type": "boolean",
+            "label": "Save into the global command store instead of this project"
+          },
+          {
+            "name": "group",
+            "flag": "--group",
+            "label": "Command group id (grouped project store)",
+            "type": "string"
+          },
+          {
+            "name": "json",
+            "flag": "--json",
+            "type": "boolean",
+            "label": "Output JSON"
+          }
+        ]
       },
       {
         "name": "history",
-        "description": "Show version history of a command",
-        "effect": "read"
+        "description": "Show version history of a composed command",
+        "effect": "read",
+        "args": [
+          {
+            "name": "name",
+            "positional": true,
+            "label": "kebab-case command name (1-64 chars)",
+            "description": "Command name",
+            "type": "string"
+          },
+          {
+            "name": "global",
+            "flag": "--global",
+            "type": "boolean",
+            "label": "Save into the global command store instead of this project"
+          },
+          {
+            "name": "group",
+            "flag": "--group",
+            "label": "Command group id (grouped project store)",
+            "type": "string"
+          },
+          {
+            "name": "json",
+            "flag": "--json",
+            "type": "boolean",
+            "label": "Output JSON"
+          }
+        ]
       },
       {
         "name": "rollback",
-        "description": "Roll back a command to a previous version",
-        "effect": "write"
+        "description": "Roll a composed command back to a previous version",
+        "effect": "write",
+        "args": [
+          {
+            "name": "name",
+            "positional": true,
+            "label": "kebab-case command name (1-64 chars)",
+            "description": "Command name",
+            "type": "string"
+          },
+          {
+            "name": "version",
+            "positional": true,
+            "label": "Version number to restore",
+            "description": "Target version",
+            "type": "string"
+          },
+          {
+            "name": "global",
+            "flag": "--global",
+            "type": "boolean",
+            "label": "Save into the global command store instead of this project"
+          },
+          {
+            "name": "group",
+            "flag": "--group",
+            "label": "Command group id (grouped project store)",
+            "type": "string"
+          },
+          {
+            "name": "json",
+            "flag": "--json",
+            "type": "boolean",
+            "label": "Output JSON"
+          }
+        ]
       },
       {
         "name": "test",
-        "description": "Run the selected composed command test and return its actual outcome",
+        "description": "Run a composed command's test and return its outcome",
         "effect": "write",
-        "timeout_ms": 125000
+        "timeout_ms": 125000,
+        "args": [
+          {
+            "name": "name",
+            "positional": true,
+            "label": "kebab-case command name (1-64 chars)",
+            "description": "Command name",
+            "type": "string"
+          },
+          {
+            "name": "global",
+            "flag": "--global",
+            "type": "boolean",
+            "label": "Save into the global command store instead of this project"
+          },
+          {
+            "name": "group",
+            "flag": "--group",
+            "label": "Command group id (grouped project store)",
+            "type": "string"
+          },
+          {
+            "name": "json",
+            "flag": "--json",
+            "type": "boolean",
+            "label": "Output JSON"
+          }
+        ]
       },
       {
         "name": "test-path",
-        "description": "Locate a test file without running it",
-        "effect": "read"
+        "description": "Locate a composed command's test file without running it",
+        "effect": "read",
+        "args": [
+          {
+            "name": "name",
+            "positional": true,
+            "label": "kebab-case command name (1-64 chars)",
+            "description": "Command name",
+            "type": "string"
+          },
+          {
+            "name": "global",
+            "flag": "--global",
+            "type": "boolean",
+            "label": "Save into the global command store instead of this project"
+          },
+          {
+            "name": "group",
+            "flag": "--group",
+            "label": "Command group id (grouped project store)",
+            "type": "string"
+          },
+          {
+            "name": "json",
+            "flag": "--json",
+            "type": "boolean",
+            "label": "Output JSON"
+          }
+        ]
       },
       {
         "name": "promote",
-        "description": "Promote a command into a plugin directory",
-        "effect": "write"
+        "description": "Promote a composed command into a plugin directory as an owned operation",
+        "effect": "write",
+        "args": [
+          {
+            "name": "name",
+            "positional": true,
+            "label": "kebab-case command name (1-64 chars)",
+            "description": "Command name",
+            "type": "string"
+          },
+          {
+            "name": "plugin",
+            "flag": "--plugin",
+            "label": "Destination plugin directory to own the command",
+            "type": "string"
+          },
+          {
+            "name": "global",
+            "flag": "--global",
+            "type": "boolean",
+            "label": "Save into the global command store instead of this project"
+          },
+          {
+            "name": "group",
+            "flag": "--group",
+            "label": "Command group id (grouped project store)",
+            "type": "string"
+          },
+          {
+            "name": "json",
+            "flag": "--json",
+            "type": "boolean",
+            "label": "Output JSON"
+          }
+        ]
       },
       {
         "name": "migrate",
@@ -99,8 +477,24 @@
         "effect": "write",
         "timeout_ms": 120000,
         "args": [
-          { "name": "dryRun", "flag": "--dry-run", "type": "boolean", "label": "Preview imports" },
-          { "name": "removeLegacy", "flag": "--remove-legacy", "type": "boolean", "label": "Remove verified legacy folders" }
+          {
+            "name": "dryRun",
+            "flag": "--dry-run",
+            "type": "boolean",
+            "label": "Preview without writing"
+          },
+          {
+            "name": "removeLegacy",
+            "flag": "--remove-legacy",
+            "type": "boolean",
+            "label": "Remove legacy command files after import"
+          },
+          {
+            "name": "json",
+            "flag": "--json",
+            "type": "boolean",
+            "label": "Output JSON"
+          }
         ]
       },
       {
@@ -109,22 +503,75 @@
         "effect": "write",
         "timeout_ms": 120000,
         "args": [
-          { "name": "previousIdentity", "flag": "--from", "type": "string", "label": "Previous project identity" }
+          {
+            "name": "from",
+            "flag": "--from",
+            "label": "Previous project identity",
+            "type": "string"
+          },
+          {
+            "name": "json",
+            "flag": "--json",
+            "type": "boolean",
+            "label": "Output JSON"
+          }
         ]
       },
       {
         "name": "release",
         "description": "Build a local SHA-256 command bundle",
-        "effect": "read"
+        "effect": "read",
+        "args": [
+          {
+            "name": "json",
+            "flag": "--json",
+            "type": "boolean",
+            "label": "Output JSON"
+          }
+        ]
       },
       {
         "name": "sync",
         "description": "Verify a command bundle and install the targeted read-only commands",
         "effect": "write",
         "args": [
-          { "name": "bundle", "positional": true, "type": "string", "required": true, "label": "Bundle path" },
-          { "name": "node", "flag": "--node", "type": "string", "label": "Target node" },
-          { "name": "sha256", "flag": "--sha256", "type": "string", "label": "Expected release SHA-256" }
+          {
+            "name": "bundle",
+            "positional": true,
+            "label": "Bundle path or identifier",
+            "description": "Bundle",
+            "type": "string"
+          },
+          {
+            "name": "node",
+            "flag": "--node",
+            "label": "Mesh node id to sync to",
+            "type": "string"
+          },
+          {
+            "name": "sha256",
+            "flag": "--sha256",
+            "label": "Expected bundle SHA-256",
+            "type": "string"
+          },
+          {
+            "name": "global",
+            "flag": "--global",
+            "type": "boolean",
+            "label": "Save into the global command store instead of this project"
+          },
+          {
+            "name": "group",
+            "flag": "--group",
+            "label": "Command group id (grouped project store)",
+            "type": "string"
+          },
+          {
+            "name": "json",
+            "flag": "--json",
+            "type": "boolean",
+            "label": "Output JSON"
+          }
         ]
       },
       {

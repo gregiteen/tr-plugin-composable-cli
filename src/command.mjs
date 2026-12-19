@@ -237,6 +237,7 @@ export function commandCreate(options = {}) {
     configForSkill,
     repoRoot,
     native,
+    test,
   } = options;
 
   safeCommandName(name);
@@ -273,7 +274,20 @@ export function commandCreate(options = {}) {
   const fileContent = buildCommandSource(name, description, risk, code, native);
 
   fs.writeFileSync(commandPath, fileContent, { encoding: 'utf8', flag: 'wx' });
+  if (test) writeCommandTest(name, test, commandsDir);
   return commandPath;
+}
+
+/** The companion `<name>.test.mjs` that `composable-cli test <name>` runs with `node --test`. */
+function writeCommandTest(name, test, commandsDir) {
+  const testPath = path.join(commandsDir, `${name}.test.mjs`);
+  assertOutsideRepoAgent(testPath);
+  const body = String(test).trim();
+  const source = /(?:^|\n)\s*(?:import|export)\s/.test(body)
+    ? `${body}\n`
+    : `import { test } from 'node:test';\nimport assert from 'node:assert/strict';\nimport { run } from './${name}.mjs';\n\ntest('${name}', async () => {\n${body}\n});\n`;
+  fs.writeFileSync(testPath, source, { encoding: 'utf8', flag: 'wx' });
+  return testPath;
 }
 
 export function commandRead(name, commandsDir) {
@@ -295,6 +309,7 @@ export function commandUpdate(options = {}) {
     risk,
     commandsDir,
     native,
+    test,
   } = options;
 
   safeCommandName(name);
@@ -314,6 +329,11 @@ export function commandUpdate(options = {}) {
     atomicStoreWrite(assertStoreWrite(commandPath), fileContent, fs.statSync(commandPath).mode & 0o777);
   } else {
     fs.writeFileSync(commandPath, fileContent, 'utf8');
+  }
+  if (test) {
+    const testPath = path.join(commandsDir, `${name}.test.mjs`);
+    fs.rmSync(testPath, { force: true });
+    writeCommandTest(name, test, commandsDir);
   }
   return commandPath;
 }
