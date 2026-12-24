@@ -34,3 +34,11 @@
 
 - **M-12, Personal preset live acceptance.** Independent of shared fleet release. Keep both presets registered locally. Preserve verified preview/settings evidence and wait for an operator-authorized launch of each preset. Record both job IDs, exact native planner settings and terminal watch results. Managed retries and preview-only receipts leave the hold open.
 - **M-13, Consolidation verification.** Check the ledger against exact tracker counts before moving the three folders. Verify all archived bytes and the screenshot, local links, the active project index and the final docs-only diff. Record the repository gate result separately from the documentation checks.
+
+D3: Exercise explicit, missing and invalid declarations in disposable directories. Verify owner gates and distinguish legacy installations.
+
+## Phase 5 · Current Strategy Alignment & Mesh-Sync Hardening (2026-12-24)
+
+1. **M-14, SSSS metadata fallback in `commandList()`.** Read sibling `.md` frontmatter (`description`, `risk`) via `parseDocument()` when `.mjs` header tags are absent, eliminating `null` metadata on migrated Cloud commands without breaking local-over-released precedence or existing tests.
+2. **M-15, `mesh-sync` manifest & UI chunk parity.** Declare `mesh-sync` in `plugin.json` and add `ui/chunks/mesh-sync.md` so manifest, help, semantic CLI index, and CmdSmith Home chunk contracts stay in 1:1 parity.
+3. **M-16, Reconcile M-01 and update PM trackers.** Mark M-01 verified resolved on `total-recall-brain@3.52.42` (100/100 owner tests passing) and keep `TR_PLUGIN_COMPOSABLE_CLI_MASTER` aligned with the single Cloud server + thin CLI client architecture.

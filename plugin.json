@@ -575,6 +575,31 @@
         ]
       },
       {
+        "name": "mesh-sync",
+        "description": "Release, verify, and sync the canonical command bundle across online mesh peers and refresh semantic CLI indexes",
+        "effect": "write",
+        "args": [
+          {
+            "name": "nodes",
+            "flag": "--nodes",
+            "label": "Comma-separated peer IPs or hostnames to sync",
+            "type": "string"
+          },
+          {
+            "name": "noIndex",
+            "flag": "--no-index",
+            "type": "boolean",
+            "label": "Skip refreshing semantic CLI indexes after sync"
+          },
+          {
+            "name": "json",
+            "flag": "--json",
+            "type": "boolean",
+            "label": "Output JSON"
+          }
+        ]
+      },
+      {
         "name": "library",
         "description": "Discover installed plugin operations and scoped composed commands without execution",
         "effect": "read",

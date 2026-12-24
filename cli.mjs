@@ -33,6 +33,7 @@ import { groupIds, legacyGroupDir, projectIdentity, projectRoot, resolveStoreCom
 import { migrateCommands } from './src/migrate.mjs';
 import { rekeyCommands } from './src/rekey.mjs';
 import { releaseCommands, syncCommands } from './src/release.mjs';
+import { meshSyncCommands } from './src/mesh-sync.mjs';
 import { isNativeCommandInvocation, nativeCommands, nativeList, parseNativeCommand, printCommandHelp, printPluginOperationHelp, usageError } from './src/native-command.mjs';
 
 function resolveCommandsDir() {
@@ -160,7 +161,14 @@ const IMPLEMENTED = {
     const dir = writeDir(owner, name);
     const nodes = readNodes(args.slice(1));
 
+    if (pluginDir && skillId) throw usageError('Select one command source');
+    let registration = { risk: risk || 'write' };
     const commandPath = commandCreate({
+      onPluginDeclaration({ effect, background }) {
+        if (!ALL_RISKS.has(effect)) throw usageError('Plugin registration requires an effect supported by the command store (read or write)');
+        if (ri >= 0 && risk !== effect) throw usageError('--risk conflicts with the plugin command effect');
+        registration = { risk: effect, background };
+      },
       name,
       code,
       description,
@@ -177,7 +185,7 @@ const IMPLEMENTED = {
     const author = process.env.AGENT_ID || 'user';
     try {
       writeRegistry({
-        ...owner, name, commandsDir: dir, nodes, risk: risk || 'write', version: 1, author,
+        ...owner, name, commandsDir: dir, nodes, ...registration, version: 1, author,
         description: description || '',
         source: pluginDir ? 'from-plugin' : skillId ? 'config-for-skill' : 'inline',
       });
@@ -460,6 +468,13 @@ const IMPLEMENTED = {
     }
     return syncCommands(args[0], { node: nodes?.[0], expectedHash });
   },
+  'mesh-sync': async (args) => {
+    const ni = args.indexOf('--nodes');
+    const nodes = ni >= 0 && args[ni + 1] ? args[ni + 1].split(',').map(s => s.trim()).filter(Boolean) : undefined;
+    const result = meshSyncCommands({ nodes, skipIndex: args.includes('--no-index') });
+    if (!result.ok) process.exitCode = EXIT_CODES.ERROR;
+    return result;
+  },
 };
 
 const STORE_MUTATIONS = new Set(['create', 'update', 'remove', 'rollback', 'migrate', 'rekey', 'release', 'sync']);
@@ -543,6 +558,7 @@ export async function run(argv = [], dependencies = {}) {
     }
     if (sub === 'release') console.log(json ? JSON.stringify({ ok: true, ...result }) : `Wrote ${result.commands} command(s) to ${result.bundle} (SHA-256 ${result.bundle_sha256}, published: false)`);
     if (sub === 'sync') console.log(json ? JSON.stringify({ ok: true, ...result }) : `Installed ${result.installed} released command(s) for ${result.node}`);
+    if (sub === 'mesh-sync') console.log(json ? JSON.stringify(result) : `Synced ${result.commands} command(s) (SHA-256 ${result.bundle_sha256.slice(0, 12)}) to ${result.peers.filter(p => p.ok).length}/${result.peers.length} mesh peer(s).`);
   } catch (err) {
     if (json && !nativeJson) console.log(JSON.stringify({ ok: false, error: err.message }));
     else console.error(`Error: ${err.message}`);

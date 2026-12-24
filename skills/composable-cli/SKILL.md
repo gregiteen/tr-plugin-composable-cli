@@ -1,7 +1,7 @@
 ---
 name: composable-cli
 description: "Total Recall composable CLI plugin: create, compose, register, test and safely run custom verbs; every command listed in the instruction surfaces."
-version: 0.4.8
+version: 0.4.9
 ---
 
 # Composable CLI
@@ -21,6 +21,7 @@ npx total-recall composable-cli show <name> [--json]
 npx total-recall composable-cli history <name>
 npx total-recall composable-cli upgrade <name>
 npx total-recall composable-cli promote <name> --to-plugin <dir>
+npx total-recall composable-cli mesh-sync [--nodes <ip1,ip2>] [--no-index] [--json]
 ```
 
 ### Commands (via `total-recall`)

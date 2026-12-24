@@ -12,8 +12,8 @@
 
 ## ⏳ Phase 1 · Host and owner contract fixes
 
-- [ ] **M-01 · Core unknown-command diagnostic · Blocked.** Total Recall core must deliver a fixed host for the 3.52.22 initialization error so the complete provider exclusion regression can run.
-- [ ] **M-02 · Core fixture acceptance · Blocked by M-01 and the Total Recall owner.** Run current command, skill-config and plugin-import suites with isolated global state and store assertions. Include owner-aware duplicate and failed-registration preservation.
+- [x] **M-01 · Core unknown-command diagnostic · Resolved (2026-12-24).** Full owner suite (`npm test`) passes 100/100 on `total-recall-brain@3.52.42` and `@gregiteen/ssss-cli@0.18.0`; historical 3.52.22 initialization error is resolved.
+- [ ] **M-02 · Core fixture acceptance.** Run current command, skill-config and plugin-import suites with isolated global state and store assertions. Include owner-aware duplicate and failed-registration preservation.
 - [ ] **M-03 · Mutation projection refresh.** Connect and validate provider-aware catalog refresh after normal CLI mutations and discovery changes, including compiler failure and repair. Check both namespace contracts and version reporting.
 - [ ] **M-04 · Lifecycle and restart acceptance.** Verify separate test discovery, pass/fail JSON and exits, promoted dispatch, and restored source/digest/history after restart. Owner fixture work is ready. Close with installed evidence after M-01 and M-03.
 - [ ] **M-06 · Home command targeting.** Resolve store group rows and disambiguate shadowed and released registrations so the inspector and all actions address the intended entry.
@@ -34,6 +34,12 @@
 
 - [ ] **M-12 · Personal preset live acceptance · Blocked on operator authorization and live receipts.** Obtain an authorized live run for each installed Analyze and Improve preset, including its job ID, native subscription model and effort, and terminal result. Preserve local-only registration and keep presets out of shared releases.
 - [x] **M-13 · Consolidation verification.** Verified the ledger, moved the three original folders, matched the SHA-256 of every original file and checked the documentation links and change scope.
+
+## ✅ Phase 5 · Current Strategy Alignment & Mesh-Sync Hardening (2026-12-24)
+
+- [x] **M-14 · SSSS metadata fallback in `commandList()`.** Added sibling SSSS `.md` frontmatter fallback (`description`, `risk`) via `parseDocument()` in `src/command.mjs` with regression coverage in `test/characterization.test.mjs`, eliminating `null` metadata on migrated Cloud commands while preserving local-over-released precedence.
+- [x] **M-15 · `mesh-sync` manifest & UI chunk parity.** Declared `mesh-sync` in `plugin.json`, added `ui/chunks/mesh-sync.md`, aligned `skills/composable-cli/SKILL.md` version (`0.4.8 -> 0.4.9`), and verified 102/102 tests plus fast code-quality gate pass.
+- [x] **M-16 · Reconcile M-01 and optimize PM docs.** Updated all five `TR_PLUGIN_COMPOSABLE_CLI_MASTER` docs for the single Cloud server + thin CLI client strategy, `mesh-sync`, and SSSS metadata fallback.
 
 ## Verification Log
 
@@ -102,3 +108,7 @@
 - 2026-12-16T03:51:18.101Z — ChatGPT: Align owner release identity for Core SSSS 0.16.0 dependency cohort (87/98; isolated global-store path conflicts require fixture correction; release pending; no standalone plugin publication or deployment.)
 - 2026-12-16T04:01:18.412Z — ChatGPT: Repair host post-mutation storage and initialization boundaries (98/98 isolated owner tests passed against corrected source Core; 57/57 Core focused tests passed before final catalog routing adjustment; final Core rerun underway. One live repo has two legacy files, untouched.)
 - 2026-12-16T04:50:02.297Z — ChatGPT: Verify SSSS 0.17.0 owner release candidate (Isolated test home and temporary project repositories; no live history mutation.)
+- 2026-12-19T10:22:30.611Z — Antigravity: Committed pending plugin fixes and published plugin release to the Store this session (version bump, manifest, tests and docs as committed). (git log -1; plugin publish receipt)
+- 2026-12-19T20:46:59.195Z — ChatGPT: D3: start wrapper effect regressions (Inspected 4f9af7b plus local changes. Existing wrapper has no risk header.)
+- 2026-12-19T20:47:41.818Z — ChatGPT: D3: bind registration and wrapper to one validated command declaration. Reject missing effects, conflicting overrides and destructive registration. (SSSS cli_command requires risk and cannot represent destructive. Keep the generator lossless. Do not silently map destructive to write.)
+- 2026-12-24T02:24:52.176Z — Antigravity: Closed M-14, M-15, M-16: added SSSS .md frontmatter metadata fallback in src/command.mjs commandList(), declared mesh-sync in plugin.json with ui/chunks/mesh-sync.md, aligned skills/composable-cli/SKILL.md to 0.4.9, and updated all five TR_PLUGIN_COMPOSABLE_CLI_MASTER PM docs for single Cloud server + thin CLI client strategy. (npm test 102/102 passed; total-recall composable-cli status --json lists all 18 ops; fast code-quality gate passed with 0 findings.)

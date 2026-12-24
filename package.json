@@ -13,7 +13,7 @@
     "@gregiteen/ssss-cli": "0.18.0"
   },
   "devDependencies": {
-    "total-recall-brain": "3.52.33"
+    "total-recall-brain": "3.52.41"
   },
   "license": "MIT",
   "files": [
@@ -34,5 +34,6 @@
   },
   "overrides": {
     "@ssss/cli": "npm:@gregiteen/ssss-cli@0.18.0"
-  }
+  },
+  "packageManager": "pnpm@12.29.0"
 }

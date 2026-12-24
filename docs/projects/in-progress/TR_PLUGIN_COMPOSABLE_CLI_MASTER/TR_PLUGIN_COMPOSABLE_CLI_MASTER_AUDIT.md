@@ -114,3 +114,13 @@ The task brief used Command Store's committed count of 4 open of 17. Its five pe
 ## 14. Decisions
 
 Carry forward code gaps, validation gaps and operator gates under the active master. Maintain separate evidence for implemented package-only identity, deployed repository metadata, and actual caller resolution. Keep the personal presets local and independently gated. Use the [archived Card tracker](../../archived/COMPOSABLE_CLI_CARD/COMPOSABLE_CLI_CARD_PROJECT_TRACKER.md), [archived Command Store tracker](../../archived/COMPOSABLE_CLI_COMMAND_STORE/COMPOSABLE_CLI_COMMAND_STORE_PROJECT_TRACKER.md) and [archived Quickstart tracker](../../archived/COMPOSABLE_CLI_QUICKSTART/COMPOSABLE_CLI_QUICKSTART_PROJECT_TRACKER.md) for historical claims and operator decisions.
+
+D3 (2026-12-19): generatePluginCommand drops commands[].effect. Migration can then default a read to write.
+
+## 15. Strategy & Live Reconciliation Audit (2026-12-24)
+
+- **Host gate unblocked (M-01 resolved):** Full owner suite (`npm test`) passes 100/100 on the current runtime (`total-recall-brain@3.52.42`, `@gregiteen/ssss-cli@0.18.0`); the historical 3.52.22 unknown-command initialization failure is no longer present.
+- **Single Cloud server + thin CLI clients:** Cloud (`100.64.0.1:3900`) is the sole HTTP/daemon node; Mac mini (`100.64.0.2`) and MacBook Pro (`100.64.0.6`) are thin CLI clients. `composable-cli` distributes canonical bundles via `mesh-sync` (`src/mesh-sync.mjs`) and `sync` (atomic `released -> .release-<uuid>` pointer), followed by semantic CLI index refresh (`total-recall cli index --refresh --json`).
+- **Cloud dual-directory precedence finding:** On Cloud, `commands/global/code-quality-check.mjs` points to Cloud's valid `/root/.agent/skills/total-recall/plugins/...` path, while the synced Mac mini `released/global/` copy embeds macOS `/Users/gregoryiteen/github/...` paths. Local-over-released precedence intentionally protects Cloud from broken cross-OS wrapper paths; deleting Cloud's `global/` entries blindly would break Cloud commands.
+- **Metadata fallback gap:** Seven migrated commands in Cloud `commands/global/` lack `// @description` and `// @risk` comments in `.mjs` but carry valid `description` and `risk` fields in their canonical SSSS `.md` frontmatter. `commandList()` in `src/command.mjs` currently reads only `.mjs` header tags and returns `null`, causing incomplete catalog metadata.
+- **Manifest & UI chunk parity gap:** `cli.mjs` implements `mesh-sync` via `src/mesh-sync.mjs`, but `plugin.json` and `ui/chunks/mesh-sync.md` do not yet declare it.

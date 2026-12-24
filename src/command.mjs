@@ -6,6 +6,7 @@ import { EXIT_CODES } from './contract.mjs';
 import { assertOutsideRepoAgent, assertStoreWrite, atomicStoreWrite, storeRoot } from './store-paths.mjs';
 import { CLI_COMMANDS } from './native-command.mjs';
 import { resolveHostModule } from './host-package.mjs';
+import { parseDocument } from './ssss-documents.mjs';
 
 export const COMMAND_NAME = /^[a-z][a-z0-9-]{0,63}$/;
 export const RISKS = new Set(['read', 'write', 'money', 'dns-cert', 'production-deploy', 'secret-revoke']);
@@ -89,7 +90,7 @@ function existingTag(file, key) {
   }
 }
 
-export function generatePluginCommand(pluginDir, name, commandsDir) {
+export function generatePluginCommand(pluginDir, name, commandsDir, onDeclaration) {
   safeCommandName(name);
   const root = fs.realpathSync(pluginDir);
   const manifestPath = path.join(root, 'plugin.json');
@@ -97,8 +98,21 @@ export function generatePluginCommand(pluginDir, name, commandsDir) {
     throw new Error('Plugin manifest must be a regular file');
   }
   const manifest = JSON.parse(fs.readFileSync(manifestPath, 'utf8'));
-  const spec = (manifest.commands || []).find((entry) => entry.name === name);
-  if (!spec) throw new Error(`Plugin '${manifest.id}' has no command '${name}'`);
+  safeCommandName(manifest.id);
+  const matches = (manifest.commands || []).filter(entry => entry.name === name);
+  if (!matches.length) throw new Error(`Plugin '${manifest.id}' has no command '${name}'`);
+  if (matches.length !== 1) throw new Error(`Duplicate plugin command '${name}'`);
+  const [spec] = matches;
+  // Core commands[] effects differ from both CLI subcommand effects and custom risks.
+  if (spec.effect !== undefined && !['read', 'write', 'destructive'].includes(spec.effect)) {
+    throw new Error(`Command '${name}' effect must be read, write or destructive`);
+  }
+  if (spec.background !== undefined && typeof spec.background !== 'boolean') {
+    throw new Error(`Command '${name}' background must be boolean`);
+  }
+  if (spec.background && spec.effect === 'read') {
+    throw new Error(`Command '${name}' cannot declare a read effect because background execution writes reports`);
+  }
   if (!isSafeRelativePath(spec.handler) || spec.handler.includes('\\') || !spec.handler.endsWith('.mjs')) {
     throw new Error(`Command '${name}' needs a safe .mjs handler path`);
   }
@@ -113,9 +127,10 @@ export function generatePluginCommand(pluginDir, name, commandsDir) {
   fs.mkdirSync(commandsDir, { recursive: true });
   if (fs.existsSync(commandPath)) throw new Error(`Command '${name}' already exists`);
   const handlerUrl = pathToFileURL(handlerPath).href;
-
+  // Bind registration to this manifest snapshot before publishing the wrapper.
+  onDeclaration?.({ effect: spec.effect, background: spec.background === true });
   const content = `// Generated from plugin ${manifest.id}; edit the plugin manifest/handler, then regenerate.
-import fs from 'node:fs';
+${headerTags('', spec.effect)}import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
 import { spawn } from 'node:child_process';
@@ -253,7 +268,7 @@ export function commandCreate(options = {}) {
   }
 
   if (fromPlugin) {
-    return generatePluginCommand(fromPlugin, name, commandsDir);
+    return generatePluginCommand(fromPlugin, name, commandsDir, options.onPluginDeclaration);
   }
 
   if (!code) {
@@ -351,6 +366,17 @@ export function commandRemove(name, commandsDir) {
   return true;
 }
 
+function fallbackDocumentMetadata(fullPath) {
+  const mdPath = fullPath.replace(/\.mjs$/, '.md');
+  if (!fs.existsSync(mdPath)) return {};
+  try {
+    const { data } = parseDocument(fs.readFileSync(mdPath, 'utf8'));
+    return data && typeof data === 'object' ? data : {};
+  } catch {
+    return {};
+  }
+}
+
 export function commandList(targets = []) {
   const results = [];
   for (const t of targets) {
@@ -360,12 +386,23 @@ export function commandList(targets = []) {
         const fullPath = path.join(t.dir, f);
         const name = f.replace(/\.mjs$/, '');
         if (t.names && !t.names.has(name)) continue;
+        let description = existingTag(fullPath, 'description') || null;
+        let risk = existingTag(fullPath, 'risk') || null;
+        if (!description || !risk) {
+          const doc = fallbackDocumentMetadata(fullPath);
+          if (!description && typeof doc.description === 'string' && doc.description.trim()) {
+            description = doc.description.trim();
+          }
+          if (!risk && typeof doc.risk === 'string' && doc.risk.trim()) {
+            risk = doc.risk.trim();
+          }
+        }
         results.push({
           name,
           scope: t.scope || 'project',
           path: fullPath,
-          description: existingTag(fullPath, 'description') || null,
-          risk: existingTag(fullPath, 'risk') || null,
+          description,
+          risk,
         });
       }
     }

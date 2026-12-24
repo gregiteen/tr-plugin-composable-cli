@@ -42,3 +42,12 @@ Total Recall / authenticated developer API / CmdSmith Home
 | `tr-plugin-project-manager` | Provide registered checkout and active project resolution for the installed personal presets. | M-12 |
 | `tr-plugin-meta-harness` | Provide native exact subscription planner settings plus authorized admission and terminal job evidence for both presets. | M-12 |
 | Operator | Approve the held runtime Git push/npm publication and authorize both personal live executions through their entry points. | M-09, M-12 |
+
+D3: Match Core commands[] (read, write, destructive) in the generated @risk header. Background reports preclude read. Do not change custom risk classes.
+
+## Current Topology & Mesh Sync Architecture (2026-12-24)
+
+- **Single Cloud server + thin CLI clients:** Cloud (`100.64.0.1:3900`) runs the sole Total Recall server and daemon; Mac mini (`100.64.0.2`) and MacBook Pro (`100.64.0.6`) operate as thin CLI clients. Project Manager is the primary coordination and documentation authority across all harnesses.
+- **Mesh distribution (`src/mesh-sync.mjs`):** `total-recall composable-cli mesh-sync` builds a SHA-256 verified bundle via `releaseCommands()`, transfers it to configured online peers via `total-recall mesh file put`, installs it atomically into each peer's `released -> .release-<uuid>` generation via `total-recall composable-cli sync --sha256`, and refreshes both peer and local semantic CLI indexes (`total-recall cli index --refresh --json`).
+- **Node-local precedence:** Within each scope, local store entries beat `released/` entries. Node-specific plugin wrappers (such as Cloud `/root/.agent/...` vs. Mac mini `/Users/...`) remain in the node's local store so cross-OS absolute paths from a synced bundle cannot shadow working local wrappers.
+- **Canonical SSSS metadata fallback:** `commandList()` in `src/command.mjs` reads `// @description` and `// @risk` tags from `.mjs` first and falls back to the sibling SSSS `.md` document frontmatter via `parseDocument()` so migrated commands always surface complete metadata in catalogs and semantic search.

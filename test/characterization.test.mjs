@@ -137,6 +137,25 @@ test('commandList enumerates commands and skips their test files', () => {
   assert.equal(items[1].risk, 'write');
 });
 
+test('commandList falls back to sibling SSSS markdown frontmatter when .mjs omits header tags', () => {
+  fs.writeFileSync(path.join(commandsDir, 'migrated-cmd.mjs'), 'export async function run() { return 1; }\n');
+  fs.writeFileSync(path.join(commandsDir, 'migrated-cmd.md'), [
+    '---',
+    'type: cli_command',
+    'name: migrated-cmd',
+    'scope: global',
+    'risk: read',
+    'description: Migrated command description from SSSS frontmatter',
+    '---',
+    '',
+  ].join('\n'));
+  const items = commandList([{ scope: 'global', dir: commandsDir }]);
+  const migrated = items.find(i => i.name === 'migrated-cmd');
+  assert.ok(migrated);
+  assert.equal(migrated.description, 'Migrated command description from SSSS frontmatter');
+  assert.equal(migrated.risk, 'read');
+});
+
 test('commandRemove unlinks the command file', () => {
   commandCreate({
     name: 'delete-me',
@@ -172,6 +191,23 @@ test('generatePluginCommand creates wrapper from plugin manifest', () => {
   const content = fs.readFileSync(outPath, 'utf8');
   assert.ok(content.includes('// Generated from plugin mock-plugin'));
   assert.ok(content.includes('Runs mock action'));
+  assert.doesNotMatch(content, /^\/\/ @risk /m);
+});
+
+test('plugin wrappers preserve declared effects and reject invalid effects before writing', () => {
+  fs.writeFileSync(path.join(tmpDir, 'handler.mjs'), 'export default () => 1;');
+  function generate(effect, background = false) {
+    const name = `sample-${effect === 'destructive' ? 'delete' : 'run'}`;
+    const commands = [{ name, handler: './handler.mjs', effect, background }];
+    fs.writeFileSync(path.join(tmpDir, 'plugin.json'), JSON.stringify({ id: 'sample', commands }));
+    return generatePluginCommand(tmpDir, name, commandsDir);
+  }
+  for (const effect of ['read', 'send', null, 'write\n// @risk read']) {
+    assert.throws(() => generate(effect, true), /effect/);
+    assert.deepEqual(fs.readdirSync(commandsDir), []);
+  }
+  assert.match(fs.readFileSync(generate('destructive'), 'utf8'), /^\/\/ @risk destructive$/m);
+  assert.match(fs.readFileSync(generate('write', true), 'utf8'), /^\/\/ @risk write$/m);
 });
 
 test('contract wrapCommandExecution handles standard CLI contracts', async () => {

@@ -57,6 +57,27 @@ test('real create/update/remove compile after writes; reads and failed writes do
   assert.equal(snapshot(path.join(root, '.agent')), null);
 });
 
+test('plugin creation binds the registry to the wrapper effect without guessing or overriding', t => {
+  const { cwd, store, invoke, json } = fixture(t);
+  put(path.join(cwd, 'handler.mjs'), 'export default () => 1;');
+  const commands = ['read', 'write', undefined, 'destructive'].map((effect, i) => ({
+    name: `example-${i}`, handler: './handler.mjs', effect, background: effect === 'write',
+  }));
+  put(path.join(cwd, 'plugin.json'), JSON.stringify({ id: 'example', commands }));
+  const create = i => ['create', `example-${i}`, '--from-plugin', cwd, '--global'];
+  for (const args of [create(2), create(3), [...create(1), '--risk', 'read']]) {
+    assert.match(json(args, { status: 2 }).error, /effect/);
+    for (const ext of ['md', 'mjs']) assert.equal(fs.existsSync(path.join(store, 'global', `${args[1]}.${ext}`)), false);
+  }
+  for (const i of [0, 1]) {
+    invoke(create(i));
+    const { registry, code } = json(['show', commands[i].name, '--global']);
+    assert.equal(registry.risk, commands[i].effect);
+    assert.equal(registry.background_allowed, commands[i].background);
+    assert.equal(code.split('\n')[1], `// @risk ${registry.risk}`);
+  }
+});
+
 test('native Total Recall routes command management to the plugin and leaves repository state untouched', t => {
   const { cwd, invoke, json, discoverPlugin } = fixture(t);
   discoverPlugin();

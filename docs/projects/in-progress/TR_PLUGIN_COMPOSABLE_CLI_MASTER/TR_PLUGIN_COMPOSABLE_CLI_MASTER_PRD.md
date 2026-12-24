@@ -23,3 +23,12 @@ An operator can discover, inspect, test, version and reuse the same scoped compo
 | R7 | Distribute an independently hash-pinned command bundle to enrolled nodes and retain legacy fallback during migration. | Stage and validate every file, apply node targets, verify installed generation and precedence, inventory all legacy locations and reconcile cloud-only or conflicting commands. Confirm JSN services and other production bindings resolve the verified store entry before any cleanup. |
 | R8 | Keep the README first workflow runnable with installed `status --json` and keep the archived screenshot reachable. | Verify the read-only first workflow, evidence link and trusted-test guidance. |
 | R9 | Keep runtime push and npm publication behind explicit operator approval. Keep personal Analyze and Improve presets local pending separate operator-authorized execution. | Obtain approval before the held release actions. For each personal preset, require a real job ID, native planner subscription/model/effort receipt and terminal watch result. Exclude the personal commands from shared release and fleet bundles. |
+
+D3: Preserve declared wrapper effects without inferring omitted effects. Reject invalid declarations before publication.
+
+## Strategy Alignment Addendum (2026-12-24)
+
+| ID | Requirement | Acceptance |
+| --- | --- | --- |
+| R10 | Read canonical SSSS `.md` frontmatter (`description`, `risk`) as fallback whenever `.mjs` source header comments omit them. | `commandList()` returns non-null `description` and `risk` for migrated commands whose metadata lives in `.md` frontmatter without regressing `.mjs`-tagged commands. |
+| R11 | Expose `mesh-sync` as a first-class declared CLI operation with a matching portable UI chunk (`ui/chunks/mesh-sync.md`) to release, verify, distribute, and refresh semantic CLI indexes across online mesh nodes under the single Cloud server + thin CLI client topology. | `plugin.json` declares `mesh-sync`, `ui/chunks/mesh-sync.md` passes the chunk contract test, and `npm test` + `code-quality` gates pass. |
