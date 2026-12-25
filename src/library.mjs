@@ -3,6 +3,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { commandList } from './command.mjs';
+import { buildPredictionsForOperation, inspectCommand } from './enrich.mjs';
 import { getCommandTargets } from './resolve.mjs';
 
 export async function buildCliLibrary({ projectRoot = process.cwd(), packageRoot = process.env.TR_PACKAGE_ROOT, loadCatalog } = {}) {
@@ -15,9 +16,29 @@ export async function buildCliLibrary({ projectRoot = process.cwd(), packageRoot
     loadCatalog = module.buildPluginCatalog;
   }
   const catalog = await loadCatalog(projectRoot);
-  const composedCommands = commandList(getCommandTargets({ cwd: projectRoot })).map(item => ({
-    name: item.name, scope: item.scope, description: item.description || '', risk: item.risk || null,
-    command: `total-recall ${item.name}`,
-  }));
-  return { ...catalog, composedCommands, evidence: 'Declared local capabilities; provider readiness requires execution verification' };
+  const rawItems = commandList(getCommandTargets({ cwd: projectRoot }));
+  const composedCommands = rawItems.map(item => inspectCommand(item, rawItems));
+  const byScope = {};
+  const byRisk = {};
+  let withTests = 0;
+  for (const c of composedCommands) {
+    byScope[c.scope] = (byScope[c.scope] || 0) + 1;
+    const rk = c.risk || 'undeclared';
+    byRisk[rk] = (byRisk[rk] || 0) + 1;
+    if (c.has_test) withTests += 1;
+  }
+  return {
+    ...catalog,
+    composedCommands,
+    summary: {
+      plugins: Array.isArray(catalog.plugins) ? catalog.plugins.length : 0,
+      plugin_commands: Array.isArray(catalog.commands) ? catalog.commands.length : 0,
+      composed_commands: composedCommands.length,
+      by_scope: byScope,
+      by_risk: byRisk,
+      with_tests: withTests,
+    },
+    predictions: buildPredictionsForOperation('library'),
+    evidence: 'Declared local capabilities; provider readiness requires execution verification',
+  };
 }

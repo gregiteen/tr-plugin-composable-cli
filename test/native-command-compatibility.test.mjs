@@ -153,10 +153,17 @@ test('plugin list JSON defaults to source paths while native command list keeps 
   f.discoverPlugin();
   f.invoke(['create', 'path-check', 'return 0;', '--global', '--description', 'Path check.', '--risk', 'read'], host);
   const plugin = { ...host, namespace: 'composable-cli' };
-  assert.deepEqual(f.json(['list'], plugin), [{
-    name: 'path-check', scope: 'global', path: path.join(f.store, 'global/path-check.mjs'),
-    description: 'Path check.', risk: 'read',
-  }]);
+  const pluginList = f.json(['list'], plugin);
+  assert.equal(pluginList.length, 1);
+  assert.equal(pluginList[0].name, 'path-check');
+  assert.equal(pluginList[0].scope, 'global');
+  assert.equal(pluginList[0].path, path.join(f.store, 'global/path-check.mjs'));
+  assert.equal(pluginList[0].description, 'Path check.');
+  assert.equal(pluginList[0].risk, 'read');
+  assert.equal(pluginList[0].command, 'total-recall path-check');
+  assert.equal(pluginList[0].version, 1);
+  assert.equal(pluginList[0].digest_match, true);
+  assert.ok(Array.isArray(pluginList[0].predictions) && pluginList[0].predictions.length > 0);
   assert.deepEqual(f.json(['list'], host), [{
     name: 'path-check', scope: 'global', description: 'Path check.', risk: 'read', shadows: [],
   }]);

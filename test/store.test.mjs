@@ -33,7 +33,10 @@ test('store CRUD, history, test execution and bundle operations leave repository
   assert.deepEqual(json('history', 'hello').versions, [1]);
   invoke('rollback', 'hello', '1');
   assert.match(invoke('read', 'hello').stdout, /return 1/);
-  assert.deepEqual(Object.keys(json('list')[0]), ['name', 'scope', 'path', 'description', 'risk']);
+  const listed = json('list')[0];
+  for (const key of ['name', 'scope', 'path', 'description', 'risk', 'command', 'version', 'digest_match', 'has_test', 'health', 'predictions']) {
+    assert.ok(Object.hasOwn(listed, key), `missing list field ${key}`);
+  }
   const testFile = put(path.join(bucket, 'hello.test.mjs'), "import test from 'node:test'; test('pass', () => {});");
   assert.equal(json('test-path', 'hello').testFile, testFile);
   assert.equal(json('test', 'hello').ok, true);

@@ -35,6 +35,15 @@ import { rekeyCommands } from './src/rekey.mjs';
 import { releaseCommands, syncCommands } from './src/release.mjs';
 import { meshSyncCommands } from './src/mesh-sync.mjs';
 import { isNativeCommandInvocation, nativeCommands, nativeList, parseNativeCommand, printCommandHelp, printPluginOperationHelp, usageError } from './src/native-command.mjs';
+import {
+  buildPredictionsForOperation,
+  buildStatusPayload,
+  formatPredictionsText,
+  formatStatusText,
+  inspectCommand,
+  inspectHistorySnapshots,
+  pluginVersion,
+} from './src/enrich.mjs';
 
 function resolveCommandsDir() {
   return bucketFor({ scope: 'project', project: projectIdentity() });
@@ -102,21 +111,13 @@ function locateTest(args) {
 
 const IMPLEMENTED = {
   status: async (args) => {
-    const status = {
-      plugin: 'composable-cli',
+    const status = buildStatusPayload({
       implemented: Object.keys(IMPLEMENTED),
-      store: storeRoot(),
-      scope: {
-        project: resolveCommandsDir(),
-        global: bucketFor({ scope: 'global' }),
-      },
-    };
+      projectDir: resolveCommandsDir(),
+      globalDir: bucketFor({ scope: 'global' }),
+    });
     if (args.includes('--json')) console.log(JSON.stringify(status));
-    else {
-      console.log(`Composable CLI v0.2.0 — implemented subcommands: ${status.implemented.join(', ')}`);
-      console.log(`Project commands: ${status.scope.project}`);
-      if (status.scope.global) console.log(`Global commands: ${status.scope.global}`);
-    }
+    else console.log(formatStatusText(status));
   },
   library: async (args) => {
     const catalog = await buildCliLibrary();
@@ -127,11 +128,24 @@ const IMPLEMENTED = {
       catalog.plugins = catalog.plugins.filter(plugin => plugin.id === id);
       catalog.commands = catalog.commands.filter(command => command.plugin === id);
       catalog.composedCommands = [];
+      catalog.summary = {
+        ...catalog.summary,
+        plugins: catalog.plugins.length,
+        plugin_commands: catalog.commands.length,
+        composed_commands: 0,
+      };
     }
     if (args.includes('--json')) console.log(JSON.stringify(catalog));
     else {
+      console.log(`CLI Library — ${catalog.summary.plugins} plugin(s), ${catalog.summary.plugin_commands} plugin command(s), ${catalog.summary.composed_commands} composed command(s)`);
       for (const command of catalog.commands) console.log(`${command.command} [${command.effect || 'undeclared effect'}] — ${command.description}`);
-      for (const command of catalog.composedCommands) console.log(`${command.command} [${command.risk || 'undeclared risk'}] — ${command.description}`);
+      for (const command of catalog.composedCommands) {
+        const ver = command.version ? ` v${command.version}` : '';
+        const testTag = command.has_test ? 'tested' : 'untested';
+        console.log(`${command.command} [${command.scope} | ${command.risk || 'undeclared risk'}${ver} | ${testTag} | ${command.health}] — ${command.description || '(no description)'}`);
+      }
+      const pred = formatPredictionsText(catalog.predictions, 2);
+      if (pred) console.log(pred);
     }
   },
   create: async (args, { native, code }) => {
@@ -183,8 +197,9 @@ const IMPLEMENTED = {
 
     // Write registry document
     const author = process.env.AGENT_ID || 'user';
+    let doc;
     try {
-      writeRegistry({
+      doc = writeRegistry({
         ...owner, name, commandsDir: dir, nodes, ...registration, version: 1, author,
         description: description || '',
         source: pluginDir ? 'from-plugin' : skillId ? 'config-for-skill' : 'inline',
@@ -194,7 +209,16 @@ const IMPLEMENTED = {
       throw error;
     }
 
-    if (!native) return ` Created command: ${name} -> ${commandPath} (${scope})`;
+    if (!native) {
+      const inspected = inspectCommand({ name, scope, path: commandPath, description: description || null, risk: doc.risk });
+      const predictions = buildPredictionsForOperation('create', { name, scope, group: owner.group, has_test: inspected.has_test });
+      if (args.includes('--json')) {
+        console.log(JSON.stringify({ ok: true, action: 'create', plugin: 'composable-cli', version: pluginVersion(), ...inspected, registry: doc, shadow_warning: warning || null, predictions }));
+        return;
+      }
+      const pred = formatPredictionsText(predictions, 2);
+      return ` Created command: ${name} -> ${commandPath} (${scope}, v${doc.version}, risk: ${doc.risk}, sha256: ${doc.code_sha256.slice(0, 12)}, test: ${inspected.has_test ? 'present' : 'none'})` + (pred ? `\n${pred}` : '');
+    }
     if (skillId) return `✔ Generated npx total-recall ${name} config|detect|init; saved to: ${commandPath}`;
     if (pluginDir) return `✔ Generated npx total-recall ${name} from plugin; saved to: ${commandPath}`;
     return `\x1b[32m✔ Successfully created custom command: \x1b[1mnpx total-recall ${name}\x1b[0m\n  Saved to: ${commandPath}`
@@ -236,8 +260,9 @@ const IMPLEMENTED = {
 
     // Bump registry version
     const doc = readRegistry(name, dir);
+    let updatedDoc;
     try {
-      writeRegistry({
+      updatedDoc = writeRegistry({
         ...owner,
         name,
         commandsDir: dir,
@@ -254,17 +279,35 @@ const IMPLEMENTED = {
       throw error;
     }
 
-    return native ? `\x1b[32m✔ Successfully updated custom command: \x1b[1m${name}\x1b[0m\n  Saved to: ${commandPath}`
-      : ` Updated command: ${name}`;
+    if (native) {
+      return `\x1b[32m✔ Successfully updated custom command: \x1b[1m${name}\x1b[0m\n  Saved to: ${commandPath}`;
+    }
+    const inspected = inspectCommand({ name, scope: owner.scope, path: commandPath, description: updatedDoc.description || null, risk: updatedDoc.risk });
+    const predictions = buildPredictionsForOperation('update', { name, scope: owner.scope, group: owner.group, has_test: inspected.has_test });
+    if (args.includes('--json')) {
+      console.log(JSON.stringify({ ok: true, action: 'update', plugin: 'composable-cli', version: pluginVersion(), previous_version: doc?.version ?? null, ...inspected, registry: updatedDoc, predictions }));
+      return;
+    }
+    const pred = formatPredictionsText(predictions, 2);
+    return ` Updated command: ${name} (v${doc?.version ?? 0} -> v${updatedDoc.version}, ${owner.scope}, risk: ${updatedDoc.risk}, sha256: ${updatedDoc.code_sha256.slice(0, 12)})` + (pred ? `\n${pred}` : '');
   },
 
   remove: async (args, { native }) => {
     const name = args[0];
-    const dir = writeDir(detectScope(args), name);
+    const owner = detectScope(args);
+    const dir = writeDir(owner, name);
     const docPath = path.join(dir, `${name}.md`);
+    const previousDoc = readRegistry(name, dir);
     if (fs.existsSync(docPath)) deleteCommandDocument(docPath);
     commandRemove(name, dir);
-    return native ? `\x1b[32m✔ Successfully removed custom command: \x1b[1m${name}\x1b[0m` : ` Removed command: ${name}`;
+    if (native) return `\x1b[32m✔ Successfully removed custom command: \x1b[1m${name}\x1b[0m`;
+    const predictions = buildPredictionsForOperation('remove', { name, scope: owner.scope, group: owner.group });
+    if (args.includes('--json')) {
+      console.log(JSON.stringify({ ok: true, action: 'remove', plugin: 'composable-cli', version: pluginVersion(), name, scope: owner.scope, previous_version: previousDoc?.version ?? null, predictions }));
+      return;
+    }
+    const pred = formatPredictionsText(predictions, 2);
+    return ` Removed command: ${name} (${owner.scope}${previousDoc?.version ? `, was v${previousDoc.version}` : ''})` + (pred ? `\n${pred}` : '');
   },
 
   list: async (args, { native }) => {
@@ -273,7 +316,8 @@ const IMPLEMENTED = {
       .filter(target => !native || !args.includes('--global') || target.scope === 'global');
     const items = commandList(targets);
     if (json) {
-      console.log(JSON.stringify(native ? await nativeList(items, COMMAND_NAME) : items));
+      if (native) console.log(JSON.stringify(await nativeList(items, COMMAND_NAME)));
+      else console.log(JSON.stringify(items.map(item => inspectCommand(item, items))));
     } else if (!items.length) {
       console.log('No custom commands found.');
     } else if (native) {
@@ -285,8 +329,15 @@ const IMPLEMENTED = {
         lastDir = dir;
       }
     } else {
-      for (const item of items) {
-        console.log(`  - ${item.name} (${item.scope}, ${item.path})${item.description ? ' — ' + item.description : ''}${item.risk ? ' [' + item.risk + ']' : ''}`);
+      const enriched = items.map(item => inspectCommand(item, items));
+      const tested = enriched.filter(i => i.has_test).length;
+      const healthy = enriched.filter(i => i.health === 'healthy').length;
+      console.log(`Composable CLI commands: ${enriched.length} total | ${healthy} healthy | ${tested}/${enriched.length} tested`);
+      for (const item of enriched) {
+        const ver = item.version ? `v${item.version}` : 'unversioned';
+        const testTag = item.has_test ? 'tested' : 'untested';
+        const histTag = item.history_count ? `, ${item.history_count} hist` : '';
+        console.log(`  - ${item.name} (${item.scope}, ${ver}, ${item.risk || 'undeclared'}, ${testTag}${histTag}, ${item.health}) — ${item.description || '(no description)'}`);
       }
     }
   },
@@ -294,26 +345,62 @@ const IMPLEMENTED = {
   show: async (args) => {
     const name = args[0];
     const json = args.includes('--json');
-    const dir = readDir(detectScope(args), name);
+    const owner = detectScope(args);
+    const dir = readDir(owner, name);
 
     const code = commandRead(name, dir);
     const doc = readRegistry(name, dir);
+    const fullPath = path.join(dir, `${name}.mjs`);
+    const allItems = commandList(getCommandTargets({ cwd: process.cwd() }));
+    const inspected = inspectCommand({
+      name,
+      scope: doc?.scope || owner.scope,
+      path: fullPath,
+      description: doc?.description || null,
+      risk: doc?.risk || null,
+    }, allItems);
 
     if (json) {
-      console.log(JSON.stringify({ registry: doc || null, code }));
+      console.log(JSON.stringify({
+        ok: true,
+        registry: doc || null,
+        code,
+        name: inspected.name,
+        command: inspected.command,
+        scope: inspected.scope,
+        group: inspected.group,
+        path: inspected.path,
+        metrics: {
+          size_bytes: inspected.size_bytes,
+          line_count: inspected.line_count,
+          code_sha256: inspected.code_sha256,
+          registry_sha256: inspected.registry_sha256,
+          digest_match: inspected.digest_match,
+        },
+        test: { has_test: inspected.has_test, test_path: inspected.test_path },
+        history: { versions: inspected.history_versions, count: inspected.history_count },
+        shadows: inspected.shadows,
+        health: inspected.health,
+        warnings: inspected.warnings,
+        predictions: inspected.predictions,
+      }));
     } else {
+      console.log(`Command: ${inspected.name} (${inspected.command})`);
+      console.log(`Scope: ${inspected.scope}${inspected.group ? ` (${inspected.group})` : ''} | Health: ${inspected.health}`);
+      console.log(`Path: ${inspected.path} (${inspected.line_count} lines, ${inspected.size_bytes} bytes)`);
       if (doc) {
-        console.log(`Command: ${doc.name}`);
-        console.log(`Scope: ${doc.scope}`);
-        console.log(`Risk: ${doc.risk}`);
-        console.log(`Version: ${doc.version}`);
-        console.log(`Author: ${doc.author}`);
-        console.log(`Created: ${doc.created}`);
-        console.log(`Updated: ${doc.updated}`);
+        console.log(`Risk: ${doc.risk} | Version: v${doc.version} | Source: ${doc.source || 'inline'} | Released: ${inspected.released}`);
+        console.log(`Author: ${doc.author} | Created: ${doc.created} | Updated: ${doc.updated}`);
         if (doc.description) console.log(`Description: ${doc.description}`);
-        console.log('');
       }
+      console.log(`Digest: ${inspected.code_sha256 ? inspected.code_sha256.slice(0, 12) : 'n/a'} (registry match: ${inspected.digest_match ?? 'n/a'}) | Test: ${inspected.has_test ? inspected.test_path : 'none'} | History: ${inspected.history_count} snapshot(s)`);
+      if (inspected.warnings.length) {
+        console.log(`Warnings: ${inspected.warnings.join('; ')}`);
+      }
+      console.log('');
       console.log(code);
+      const pred = formatPredictionsText(inspected.predictions, 3);
+      if (pred) console.log(`\n${pred}`);
     }
   },
 
@@ -321,22 +408,43 @@ const IMPLEMENTED = {
     const name = args[0];
     const json = args.includes('--json');
     const owner = detectScope(args);
-    const versions = !native && !COMMAND_NAME.test(name || '') ? [] : listHistory(name, readDir(owner, name));
+    if (!native && !COMMAND_NAME.test(name || '')) {
+      if (json) console.log(JSON.stringify({ name, versions: [] }));
+      else console.log(`No history for '${name}'.`);
+      return;
+    }
+    const dir = readDir(owner, name);
+    const versions = listHistory(name, dir);
+    const doc = readRegistry(name, dir);
+    const snapshots = inspectHistorySnapshots(name, dir, versions);
+    const predictions = buildPredictionsForOperation('history', { name, scope: doc?.scope || owner.scope, group: owner.group, versions });
     if (json) {
-      console.log(JSON.stringify({ name, versions }));
+      console.log(JSON.stringify({
+        ok: true,
+        name,
+        scope: doc?.scope || owner.scope,
+        current_version: doc?.version ?? null,
+        versions,
+        count: versions.length,
+        snapshots,
+        registry: doc || null,
+        predictions,
+      }));
     } else {
       if (!versions.length) {
-        console.log(`No history for '${name}'.`);
+        console.log(`No history for '${name}' (current: ${doc?.version ? `v${doc.version}` : 'unversioned'}).`);
       } else {
-        console.log(`History for '${name}':`);
-        for (const v of versions) {
-          console.log(`  v${v}`);
+        console.log(`History for '${name}' (${versions.length} snapshot(s), current: ${doc?.version ? `v${doc.version}` : 'unversioned'}):`);
+        for (const s of snapshots) {
+          console.log(`  v${s.version} — ${s.size_bytes} bytes, sha256 ${s.sha256 ? s.sha256.slice(0, 12) : 'n/a'}, saved ${s.mtime || 'unknown'}`);
         }
       }
+      const pred = formatPredictionsText(predictions, 2);
+      if (pred) console.log(pred);
     }
   },
 
-  rollback: async (args) => {
+  rollback: async (args, { native }) => {
     const name = args[0];
     const version = parseInt(args[1], 10);
     if (isNaN(version)) {
@@ -344,26 +452,74 @@ const IMPLEMENTED = {
       err.exitCode = EXIT_CODES.USAGE;
       throw err;
     }
-    const dir = writeDir(detectScope(args), name);
+    const owner = detectScope(args);
+    const dir = writeDir(owner, name);
     rollback(name, version, dir);
-    return ` Rolled back '${name}' to v${version}`;
+    if (native) return ` Rolled back '${name}' to v${version}`;
+    const doc = readRegistry(name, dir);
+    const inspected = inspectCommand({ name, scope: owner.scope, path: path.join(dir, `${name}.mjs`), description: doc?.description || null, risk: doc?.risk || null });
+    const predictions = buildPredictionsForOperation('rollback', { name, scope: owner.scope, group: owner.group, has_test: inspected.has_test });
+    if (args.includes('--json')) {
+      console.log(JSON.stringify({ ok: true, action: 'rollback', restored_version: version, current_version: doc?.version ?? null, ...inspected, registry: doc, predictions }));
+      return;
+    }
+    const pred = formatPredictionsText(predictions, 2);
+    return ` Rolled back '${name}' to v${version} (now v${doc?.version ?? version}, sha256: ${inspected.code_sha256 ? inspected.code_sha256.slice(0, 12) : 'n/a'})` + (pred ? `\n${pred}` : '');
   },
 
   'test-path': async (args) => {
     const found = locateTest(args);
-    console.log(args.includes('--json') ? JSON.stringify({ ok: true, ...found }) : found.testFile);
+    let sizeBytes = 0;
+    let mtime = null;
+    try {
+      const stat = fs.statSync(found.testFile);
+      sizeBytes = stat.size;
+      mtime = stat.mtime.toISOString();
+    } catch { /* ignore */ }
+    const owner = detectScope(args);
+    const predictions = buildPredictionsForOperation('test-path', { name: found.name, scope: found.scope, group: owner.group });
+    if (args.includes('--json')) {
+      console.log(JSON.stringify({
+        ok: true,
+        ...found,
+        command: `total-recall ${found.name}`,
+        size_bytes: sizeBytes,
+        mtime,
+        predictions,
+      }));
+    } else {
+      console.log(found.testFile);
+    }
   },
 
   test: async (args, { nativeJson }) => {
     const found = locateTest(args);
     const env = { ...process.env };
     delete env.NODE_TEST_CONTEXT;
+    const startedAt = Date.now();
     const execution = spawnSync(process.execPath, ['--test', found.testFile], {
       cwd: process.cwd(), env, encoding: 'utf8', timeout: 120_000, maxBuffer: 128 * 1024, stdio: ['ignore', 'pipe', 'pipe'],
     });
-    const result = { ok: !execution.error && execution.status === 0, ...found,
-      exitCode: execution.status ?? null, signal: execution.signal ?? null,
-      stdout: execution.stdout ?? '', stderr: execution.stderr ?? '', error: execution.error?.code ?? null };
+    const durationMs = Date.now() - startedAt;
+    const owner = detectScope(args);
+    const doc = readRegistry(found.name, path.dirname(found.testFile));
+    const ok = !execution.error && execution.status === 0;
+    const predictions = buildPredictionsForOperation('test', { name: found.name, scope: found.scope, group: owner.group, ok });
+    const result = {
+      ok,
+      status: ok ? 'passed' : 'failed',
+      duration_ms: durationMs,
+      command: `total-recall ${found.name}`,
+      ...found,
+      version: doc?.version ?? null,
+      risk: doc?.risk ?? null,
+      exitCode: execution.status ?? null,
+      signal: execution.signal ?? null,
+      stdout: execution.stdout ?? '',
+      stderr: execution.stderr ?? '',
+      error: execution.error?.code ?? null,
+      predictions,
+    };
     if (!result.ok) process.exitCode = result.exitCode || EXIT_CODES.ERROR;
     if (args.includes('--json') && (!nativeJson || result.ok)) console.log(JSON.stringify(result));
     else {
@@ -536,29 +692,53 @@ export async function run(argv = [], dependencies = {}) {
       }
       return;
     }
+    const startedAt = Date.now();
     const execute = () => IMPLEMENTED[sub](args, { ...dependencies, native, nativeJson, code: native ? invocation.code : args[1] });
     const leased = STORE_MUTATIONS.has(sub) && !(sub === 'migrate' && args.includes('--dry-run'));
     const result = await (leased ? withCommandStoreLease(execute) : execute());
+    const durationMs = Date.now() - startedAt;
     // The legacy host compiler writes repository state without discovering store commands.
     if (MUTATIONS.has(sub) && dependencies.compile) await compileCommandMutation(args, dependencies);
     if (typeof result === 'string') console.log(result);
-    if (sub === 'promote') console.log(json ? JSON.stringify({ ok: true, ...result }) : `Promoted '${result.name}' to ${result.plugin} (${result.handler})`);
+    if (sub === 'promote') {
+      const predictions = buildPredictionsForOperation('promote', result);
+      console.log(json ? JSON.stringify({ ok: true, status: 'promoted', duration_ms: durationMs, ...result, predictions }) : `Promoted '${result.name}' to ${result.plugin} (${result.handler}, ${durationMs}ms)\n${formatPredictionsText(predictions, 2)}`);
+    }
     if (sub === 'migrate') {
-      if (json && (!nativeJson || !result.errors.length)) console.log(JSON.stringify({ ok: result.errors.length === 0, ...result }));
+      const predictions = buildPredictionsForOperation('migrate', result);
+      if (json && (!nativeJson || !result.errors.length)) console.log(JSON.stringify({ ok: result.errors.length === 0, status: result.errors.length ? 'completed_with_errors' : (result.dryRun ? 'dry_run' : 'migrated'), duration_ms: durationMs, ...result, predictions }));
       if (!json) {
-        console.log(`${result.dryRun ? 'Dry run: ' : ''}${result.imported} import(s), ${result.skipped} skip(s), ${result.conflicts.length} conflict(s), ${result.removed.length} legacy folder(s) removed.`);
+        console.log(`${result.dryRun ? 'Dry run: ' : ''}${result.imported} import(s), ${result.skipped} skip(s), ${result.conflicts.length} conflict(s), ${result.removed.length} legacy folder(s) removed (${durationMs}ms).`);
         for (const conflict of result.conflicts) console.log(`Conflict: ${conflict.path} — kept ${conflict.kept}, archived ${conflict.archived}`);
+        const pred = formatPredictionsText(predictions, 2);
+        if (pred) console.log(pred);
       }
       if (nativeJson || !json) for (const error of result.errors) console.error(`${error.path}: ${error.error}`);
     }
     if (sub === 'rekey') {
-      if (json && (!nativeJson || !result.errors.length)) console.log(JSON.stringify({ ok: result.errors.length === 0, ...result }));
-      if (!json) console.log(`Moved ${result.moved} command(s) to ${result.to}.`);
+      const predictions = buildPredictionsForOperation('rekey', result);
+      if (json && (!nativeJson || !result.errors.length)) console.log(JSON.stringify({ ok: result.errors.length === 0, status: result.errors.length ? 'completed_with_errors' : 'rekeyed', duration_ms: durationMs, ...result, predictions }));
+      if (!json) {
+        console.log(`Moved ${result.moved} command(s) to ${result.to} (${durationMs}ms).`);
+        const pred = formatPredictionsText(predictions, 2);
+        if (pred) console.log(pred);
+      }
       if (nativeJson || !json) for (const error of result.errors) console.error(`${error.name}: ${error.error}`);
     }
-    if (sub === 'release') console.log(json ? JSON.stringify({ ok: true, ...result }) : `Wrote ${result.commands} command(s) to ${result.bundle} (SHA-256 ${result.bundle_sha256}, published: false)`);
-    if (sub === 'sync') console.log(json ? JSON.stringify({ ok: true, ...result }) : `Installed ${result.installed} released command(s) for ${result.node}`);
-    if (sub === 'mesh-sync') console.log(json ? JSON.stringify(result) : `Synced ${result.commands} command(s) (SHA-256 ${result.bundle_sha256.slice(0, 12)}) to ${result.peers.filter(p => p.ok).length}/${result.peers.length} mesh peer(s).`);
+    if (sub === 'release') {
+      const predictions = buildPredictionsForOperation('release', result);
+      console.log(json ? JSON.stringify({ ok: true, status: 'released_locally', duration_ms: durationMs, ...result, predictions }) : `Wrote ${result.commands} command(s) to ${result.bundle} (SHA-256 ${result.bundle_sha256}, published: false, ${durationMs}ms)\n${formatPredictionsText(predictions, 2)}`);
+    }
+    if (sub === 'sync') {
+      const predictions = buildPredictionsForOperation('sync', result);
+      console.log(json ? JSON.stringify({ ok: true, status: 'synced', duration_ms: durationMs, ...result, predictions }) : `Installed ${result.installed} released command(s) for ${result.node} (${durationMs}ms)\n${formatPredictionsText(predictions, 2)}`);
+    }
+    if (sub === 'mesh-sync') {
+      const predictions = buildPredictionsForOperation('mesh-sync', result);
+      const okPeers = result.peers.filter(p => p.ok).length;
+      const enrichedResult = { ...result, status: result.ok ? 'synced' : 'partial_failure', duration_ms: durationMs, summary: { peers_ok: okPeers, peers_total: result.peers.length }, predictions };
+      console.log(json ? JSON.stringify(enrichedResult) : `Synced ${result.commands} command(s) (SHA-256 ${result.bundle_sha256.slice(0, 12)}) to ${okPeers}/${result.peers.length} mesh peer(s) in ${durationMs}ms.\n${formatPredictionsText(predictions, 2)}`);
+    }
   } catch (err) {
     if (json && !nativeJson) console.log(JSON.stringify({ ok: false, error: err.message }));
     else console.error(`Error: ${err.message}`);
